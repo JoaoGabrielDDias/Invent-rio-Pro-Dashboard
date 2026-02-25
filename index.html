@@ -6,7 +6,6 @@
 <title>Inventário Pro Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
@@ -29,7 +28,7 @@ body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7;color:#111827;height
 
 /* ===== SIDEBAR ===== */
 .sidebar{
-  position:fixed;top:0;left:-260px;width:260px;height:100vh;
+  position:fixed;top:0;left:-270px;width:270px;height:100vh;
   background:#0f172a;color:#fff;padding:20px;
   transition:.25s ease;z-index:60;display:flex;flex-direction:column;
 }
@@ -37,10 +36,11 @@ body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7;color:#111827;height
 .sidebar h2{margin:0 0 16px 0}
 .sidebar button{
   margin-bottom:10px;padding:12px;border:none;border-radius:10px;
-  background:#1d4ed8;color:#fff;cursor:pointer;font-weight:600;
+  background:#1d4ed8;color:#fff;cursor:pointer;font-weight:700;
 }
 .sidebar button.secondary{background:#334155}
-.sidebar .hint{font-size:12px;color:#cbd5e1;line-height:1.35;margin-top:6px}
+.sidebar button.danger{background:#b91c1c}
+.sidebar .hint{font-size:12px;color:#cbd5e1;line-height:1.35;margin-top:8px}
 
 /* ===== MAIN ===== */
 .main{padding:15px;height:calc(100vh - 55px);overflow:auto}
@@ -75,6 +75,21 @@ input,select{
 }
 .kpi h4{margin:0;color:#64748b;font-size:13px}
 .kpi b{font-size:22px}
+.kpi .delta{
+  margin-top:6px;
+  font-size:12px;
+  color:#64748b;
+  display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+}
+.deltaPill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 8px;border-radius:999px;
+  border:1px solid #e2e8f0;background:#f8fafc;
+  font-weight:800;font-size:12px;color:#0f172a;
+}
+.deltaUp{color:#b91c1c}
+.deltaDown{color:#047857}
+.deltaNa{color:#64748b}
 
 /* RANKS */
 .grid{
@@ -84,7 +99,7 @@ input,select{
   background:#fff;padding:14px;border-radius:14px;
   box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
-.panel h3{margin:0 0 10px 0}
+.panel h3{margin:0;font-size:16px}
 .rankTopRow{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-bottom:8px;
@@ -93,31 +108,20 @@ input,select{
   border:none;border-radius:10px;
   padding:9px 10px;
   background:#0f172a;color:#fff;
-  font-weight:700;cursor:pointer;
+  font-weight:800;cursor:pointer;
   font-size:12px;
   white-space:nowrap;
 }
-
-/* gráfico ocupa largura total */
-.rankRow{
-  display:grid;
-  grid-template-columns: 1fr;
-  gap:15px;
-}
+.rankRow{display:grid;grid-template-columns:1fr;gap:12px;}
 .chartBox{
   width:100%;
-  height:250px; /* ✅ mais alto pra não embolar */
-  border-radius:20px;
+  height:250px;
+  border-radius:14px;
   background:#fff;
-  padding:20px;
+  padding:10px;
 }
-.chartBox canvas{
-  width:100% !important;
-  height:100% !important;
-}
-.namesOnly{
-  display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;
-}
+.chartBox canvas{width:100% !important;height:100% !important;}
+.namesOnly{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;}
 .chip{
   padding:6px 10px;border-radius:999px;
   border:1px solid #e2e8f0;background:#f8fafc;
@@ -144,15 +148,15 @@ input,select{
 }
 .noimgBox{
   width:100%;height:190px;border-radius:12px;
-  background:#f1f5f9;color:#64748b;font-weight:600;
+  background:#f1f5f9;color:#64748b;font-weight:700;
   display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
 }
 .meta{margin-top:6px;color:#334155;font-size:13px;line-height:1.35}
 .small{color:#64748b;font-size:12px}
-.badge-critico{color:#b91c1c;font-weight:700}
-.badge-atencao{color:#d97706;font-weight:700}
-.badge-ok{color:#047857;font-weight:700}
-.badge-sobra{color:#2563eb;font-weight:700}
+.badge-critico{color:#b91c1c;font-weight:800}
+.badge-atencao{color:#d97706;font-weight:800}
+.badge-ok{color:#047857;font-weight:800}
+.badge-sobra{color:#2563eb;font-weight:800}
 
 /* Categoria tag bonita */
 .catTag{
@@ -160,12 +164,12 @@ input,select{
   padding:4px 10px;
   border-radius:999px;
   font-size:12px;
-  font-weight:700;
+  font-weight:800;
   margin:6px 0 6px 0;
   border:1px solid rgba(0,0,0,.06);
 }
 
-/* ✅ TAMANHO tag bonita */
+/* TAMANHO tag bonita */
 .sizeTag{
   display:inline-flex;
   align-items:center;
@@ -173,17 +177,13 @@ input,select{
   padding:4px 10px;
   border-radius:999px;
   font-size:12px;
-  font-weight:800;
+  font-weight:900;
   margin-left:6px;
   background:#111827;
   color:#fff;
   border:1px solid rgba(0,0,0,.06);
 }
-.sizeTag small{
-  font-weight:700;
-  opacity:.8;
-  font-size:11px;
-}
+.sizeTag small{font-weight:800;opacity:.8;font-size:11px}
 
 /* TOAST */
 .toast{
@@ -236,7 +236,7 @@ input,select{
 .closeBtn{
   border:none;border-radius:10px;
   background:#0f172a;color:#fff;
-  padding:10px 12px;cursor:pointer;font-weight:700;
+  padding:10px 12px;cursor:pointer;font-weight:900;
 }
 .aboutBody{color:#334155;line-height:1.55;font-size:14px}
 .aboutBody h3{margin:14px 0 6px 0}
@@ -262,38 +262,23 @@ input,select{
   border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;
 }
 .listHeader h2{margin:0;font-size:16px}
-.listTools{
-  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
-}
+.listTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .listTools input{
   padding:9px 10px;border-radius:10px;border:1px solid #cbd5e1;min-width:220px;
 }
-.listTable{
-  width:100%;
-  border-collapse:separate;
-  border-spacing:0;
+.listTable{width:100%;border-collapse:separate;border-spacing:0;}
+.listTable th,.listTable td{
+  padding:10px;border-bottom:1px solid #e2e8f0;
+  font-size:13px;vertical-align:top;
 }
-.listTable th, .listTable td{
-  padding:10px;
-  border-bottom:1px solid #e2e8f0;
-  font-size:13px;
-  vertical-align:top;
-}
-.listTable th{
-  text-align:left;
-  position:sticky;top:0;background:#fff;
-  z-index:2;
-}
+.listTable th{ text-align:left; position:sticky;top:0;background:#fff;z-index:2; }
 .pill{
-  display:inline-block;
-  padding:3px 8px;border-radius:999px;
+  display:inline-block;padding:3px 8px;border-radius:999px;
   background:#f1f5f9;border:1px solid #e2e8f0;
   font-size:12px;color:#334155;
 }
 
-@media (max-width: 860px){
-  .grid{grid-template-columns:1fr}
-}
+@media (max-width: 860px){ .grid{grid-template-columns:1fr} }
 </style>
 </head>
 
@@ -311,14 +296,17 @@ input,select{
 <!-- SIDEBAR -->
 <div class="sidebar" id="sidebar">
   <h2>Menu</h2>
-  <button id="btnUpload">Upload CSV</button>
+
+  <button id="btnUploadAtual">Upload CSV (Atual)</button>
+  <button class="secondary" id="btnUploadBase">Upload CSV (Base / Comparação)</button>
+
   <button class="secondary" id="btnExportCSV">Exportar CSV</button>
-  <button class="secondary" id="btnPDF">Gerar PDF</button>
   <button class="secondary" id="btnSobre">Sobre o projeto</button>
+  <button class="danger" id="btnLimparMem">Limpar dados salvos</button>
 
   <div class="hint">
-    • Atualizado  <b>25/02/2026</b><br>
-   
+    • Atualizado: <b>V1</b> 19/02/2025 <b></b><br>
+    
   </div>
 </div>
 
@@ -329,7 +317,7 @@ input,select{
 <div class="loadingOverlay" id="loadingOverlay">
   <div class="loadingCard">
     <div class="spinner"></div>
-    <div id="loadingText" style="font-weight:700;font-size:16px;margin-bottom:6px">Carregando...</div>
+    <div id="loadingText" style="font-weight:900;font-size:16px;margin-bottom:6px">Carregando...</div>
     <div id="loadingSub" style="opacity:.85;font-size:13px">Aguarde um instante</div>
   </div>
 </div>
@@ -341,13 +329,13 @@ input,select{
       <h2>Sobre o projeto</h2>
       <button class="closeBtn" id="btnCloseAbout">Fechar</button>
     </div>
-    <div class="aboutBody" id="aboutBody">
-      <p><b>Inventário Pro</b> é um dashboard criado para aumentar a eficiência no inventário, destacando faltas (QTD DIVERGENTE &lt; 0), sobras e rankings gerenciais.</p>
-      <h3>Objetivo</h3>
+    <div class="aboutBody">
+      <p><b>Inventário Pro</b> é um dashboard para inventário, com foco em faltas (QTD DIVERGENTE &lt; 0), sobras e rankings por Marca/Categoria.</p>
+      <h3>Comparação entre CSVs</h3>
       <ul>
-        <li>Facilitar a análise de perdas e divergências por produto.</li>
-        <li>Priorizar ações (maior perda → menor).</li>
-        <li>Apoiar tomada de decisão com indicadores e rankings.</li>
+        <li>Você pode carregar um CSV <b>Base</b> e um CSV <b>Atual</b>.</li>
+        <li>Os KPIs mostram a <b>variação (%)</b> do Atual vs Base.</li>
+        <li>Os dados ficam salvos no <b>localStorage</b> (neste navegador/PC).</li>
       </ul>
     </div>
   </div>
@@ -359,12 +347,11 @@ input,select{
     <div class="listHeader">
       <h2 id="listTitle">Lista completa</h2>
       <div class="listTools">
-        <input type="text" id="listSearch" placeholder="Buscar na lista (ex: Nike, Futebol, Corrida...)">
+        <input type="text" id="listSearch" placeholder="Buscar na lista (ex: Nike, Futebol...)">
         <button class="closeBtn" id="btnCloseList">Fechar</button>
       </div>
     </div>
-
-    <table class="listTable" id="listTable">
+    <table class="listTable">
       <thead>
         <tr>
           <th style="width:38%">Item</th>
@@ -379,12 +366,14 @@ input,select{
 </div>
 
 <!-- MAIN -->
-<div class="main" id="main">
+<div class="main">
 
   <div class="controls">
-    <input type="file" id="csvFile" accept=".csv" hidden>
+    <!-- inputs escondidos -->
+    <input type="file" id="csvAtual" accept=".csv" hidden>
+    <input type="file" id="csvBase" accept=".csv" hidden>
 
-    <input type="text" id="busca" placeholder="Busca global (SKU, GTIN, produto, marca)" style="min-width:240px;flex:1">
+    <input type="text" id="busca" placeholder="Busca" style="min-width:240px;flex:1">
 
     <select id="filtroCategoria">
       <option value="">Todas categorias</option>
@@ -412,16 +401,41 @@ input,select{
   </div>
 
   <div class="kpis">
-    <div class="kpi"><h4>Estoque Total</h4><b id="kEsperada">0</b></div>
-    <div class="kpi"><h4>Quantidade Coletada</h4><b id="kContada">0</b></div>
-    <div class="kpi"><h4>Divergência Total</h4><b id="kDivergencia">0</b></div>
-    <div class="kpi"><h4>Sobra Total</h4><b id="kSobra">0</b></div>
+    <div class="kpi">
+      <h4>Estoque Total</h4>
+      <b id="kEsperada">0</b>
+      <div class="delta" id="dEsperada"></div>
+    </div>
+
+    <div class="kpi">
+      <h4>Quantidade Coletada</h4>
+      <b id="kContada">0</b>
+      <div class="delta" id="dContada"></div>
+    </div>
+
+    <div class="kpi">
+      <h4>Divergência Total</h4>
+      <b id="kDivergencia">0</b>
+      <div class="delta" id="dDivergencia"></div>
+    </div>
+
+    <div class="kpi">
+      <h4>Sobra Total</h4>
+      <b id="kSobra">0</b>
+      <div class="delta" id="dSobra"></div>
+    </div>
+
+    <div class="kpi">
+      <h4>SKUs com Divergência</h4>
+      <b id="kSkusDiv">0</b>
+      <div class="delta" id="dSkusDiv"></div>
+    </div>
   </div>
 
   <div class="grid">
     <div class="panel">
       <div class="rankTopRow">
-        <h3 style="margin:0">Ranking por Marca (Top 5)</h3>
+        <h3>Ranking por Marca (Top 5)</h3>
         <button class="viewAllBtn" id="btnListaMarca">Ver lista completa</button>
       </div>
       <div class="rankRow">
@@ -432,7 +446,7 @@ input,select{
 
     <div class="panel">
       <div class="rankTopRow">
-        <h3 style="margin:0">Ranking por Categoria (Top 5)</h3>
+        <h3>Ranking por Categoria (Top 5)</h3>
         <button class="viewAllBtn" id="btnListaCategoria">Ver lista completa</button>
       </div>
       <div class="rankRow">
@@ -447,42 +461,62 @@ input,select{
 </div>
 
 <script>
-let dados = [];
+/* ==========================
+   ESTADO + LOCALSTORAGE
+========================== */
+let dadosAtual = [];
+let dadosBase = [];
+
 let chartMarca = null;
 let chartCategoria = null;
 
-// status por SKU8: true (carregou), false (falhou)
 const imgStatus = new Map();
 
-// cache das listas completas
+// ranking completo
 let fullRankMarca = [];
 let fullRankCategoria = [];
-let currentListMode = 'MARCA'; // ou 'CATEGORIA'
 
-// IntersectionObserver (carrega imagens só quando aparece)
-let io = null;
-function ensureObserver(){
-  if(io) return;
-  io = new IntersectionObserver((entries)=>{
-    for(const e of entries){
-      if(!e.isIntersecting) continue;
-      const img = e.target;
-      const src = img.getAttribute('data-src');
-      if(src){
-        img.src = src;
-        img.removeAttribute('data-src');
-      }
-      io.unobserve(img);
-    }
-  }, { root: document.querySelector('.main'), rootMargin: '450px 0px', threshold: 0.01 });
+const LS_KEY_ATUAL = 'inventario_pro_csv_atual_v1';
+const LS_KEY_BASE  = 'inventario_pro_csv_base_v1';
+const LS_KEY_META  = 'inventario_pro_meta_v1';
+
+function saveToLocal(){
+  try{
+    localStorage.setItem(LS_KEY_ATUAL, JSON.stringify(dadosAtual));
+    localStorage.setItem(LS_KEY_BASE, JSON.stringify(dadosBase));
+    localStorage.setItem(LS_KEY_META, JSON.stringify({
+      savedAt: new Date().toISOString(),
+      atualCount: dadosAtual.length,
+      baseCount: dadosBase.length
+    }));
+  }catch(e){
+    console.warn('localStorage cheio/bloqueado', e);
+  }
+}
+function loadFromLocal(){
+  try{
+    const a = localStorage.getItem(LS_KEY_ATUAL);
+    const b = localStorage.getItem(LS_KEY_BASE);
+    dadosAtual = a ? JSON.parse(a) : [];
+    dadosBase  = b ? JSON.parse(b) : [];
+  }catch(e){
+    dadosAtual = [];
+    dadosBase = [];
+  }
+}
+function clearLocal(){
+  localStorage.removeItem(LS_KEY_ATUAL);
+  localStorage.removeItem(LS_KEY_BASE);
+  localStorage.removeItem(LS_KEY_META);
 }
 
-/* MENU */
+/* ==========================
+   MENU / UI
+========================== */
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('overlay');
 document.getElementById('menuBtn').addEventListener('click', toggleMenu);
 overlay.addEventListener('click', toggleMenu);
-
 function toggleMenu(){
   const active = sidebar.classList.toggle('active');
   overlay.style.display = active ? 'block' : 'none';
@@ -519,7 +553,7 @@ document.getElementById('btnSobre').addEventListener('click', ()=>{
 document.getElementById('btnCloseAbout').addEventListener('click', ()=>{ aboutOverlay.style.display = 'none'; });
 aboutOverlay.addEventListener('click', (e)=>{ if(e.target === aboutOverlay) aboutOverlay.style.display = 'none'; });
 
-/* LISTA COMPLETA (modal) */
+/* LIST MODAL */
 const listOverlay = document.getElementById('listOverlay');
 const listTitle = document.getElementById('listTitle');
 const listBody = document.getElementById('listBody');
@@ -529,73 +563,118 @@ document.getElementById('btnCloseList').addEventListener('click', closeListModal
 listOverlay.addEventListener('click', (e)=>{ if(e.target === listOverlay) closeListModal(); });
 
 document.getElementById('btnListaMarca').addEventListener('click', ()=>{
-  if(!dados.length) return showToast('Importe um CSV primeiro');
+  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
   openListModal('MARCA');
 });
 document.getElementById('btnListaCategoria').addEventListener('click', ()=>{
-  if(!dados.length) return showToast('Importe um CSV primeiro');
+  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
   openListModal('CATEGORIA');
 });
 
-listSearch.addEventListener('input', ()=>{
-  renderFullList(currentListMode, listSearch.value);
-});
+let currentListMode = 'MARCA';
+listSearch.addEventListener('input', ()=> renderFullList(currentListMode, listSearch.value));
 
 function openListModal(mode){
   currentListMode = mode;
   listSearch.value = '';
-  listTitle.textContent = (mode === 'MARCA')
-    ? 'Lista completa — Ranking por Marca (somente divergência)'
-    : 'Lista completa — Ranking por Categoria (somente divergência)';
+  listTitle.textContent = mode === 'MARCA'
+    ? 'Lista completa — Perdas por Marca'
+    : 'Lista completa — Perdas por Categoria';
   renderFullList(mode, '');
   listOverlay.style.display = 'flex';
 }
-function closeListModal(){
-  listOverlay.style.display = 'none';
-}
+function closeListModal(){ listOverlay.style.display = 'none'; }
 
-/* Upload automático */
-const csvFile = document.getElementById('csvFile');
-document.getElementById('btnUpload').addEventListener('click', ()=>csvFile.click());
+/* ==========================
+   INPUTS CSV (BASE / ATUAL)
+========================== */
+const csvAtualInput = document.getElementById('csvAtual');
+const csvBaseInput  = document.getElementById('csvBase');
 
-csvFile.addEventListener('change', async ()=>{
-  const f = csvFile.files[0];
+document.getElementById('btnUploadAtual').addEventListener('click', ()=>csvAtualInput.click());
+document.getElementById('btnUploadBase').addEventListener('click', ()=>csvBaseInput.click());
+
+document.getElementById('btnLimparMem').addEventListener('click', ()=>{
+  clearLocal();
+  dadosAtual = [];
+  dadosBase = [];
+  imgStatus.clear();
+  resetTela();
+  showToast('Dados salvos removidos ✅');
+});
+
+csvBaseInput.addEventListener('change', async ()=>{
+  const f = csvBaseInput.files[0];
   if(!f) return;
-
   if(sidebar.classList.contains('active')) toggleMenu();
 
-  const minDelayMs = 900;
+  const minDelayMs = 650;
   const start = performance.now();
-  showLoading('Importando CSV...', 'Lendo e processando os dados');
+  showLoading('Importando CSV Base...', 'Este CSV será usado para comparação');
 
   const r = new FileReader();
   r.onload = async (e)=>{
     try{
-      dados = parseCSV(e.target.result);
-      imgStatus.clear();
-
+      dadosBase = parseCSV(e.target.result);
       const elapsed = performance.now() - start;
       if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
 
-      init();
+      saveToLocal();
       hideLoading();
-      showToast('CSV carregado com sucesso ✅');
+      showToast('CSV Base carregado ✅');
+      // se já existe Atual, recalcula tudo
+      if(dadosAtual.length) init();
     }catch(err){
       console.error(err);
       hideLoading();
-      showToast('Falha ao ler o CSV ❌');
+      showToast('Falha ao ler o CSV Base ❌');
     }
   };
   r.readAsText(f,'UTF-8');
 });
 
-/* Filtros */
+csvAtualInput.addEventListener('change', async ()=>{
+  const f = csvAtualInput.files[0];
+  if(!f) return;
+  if(sidebar.classList.contains('active')) toggleMenu();
+
+  const minDelayMs = 650;
+  const start = performance.now();
+  showLoading('Importando CSV Atual...', 'Lendo e processando os dados');
+
+  const r = new FileReader();
+  r.onload = async (e)=>{
+    try{
+      dadosAtual = parseCSV(e.target.result);
+      imgStatus.clear();
+
+      const elapsed = performance.now() - start;
+      if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
+
+      saveToLocal();
+      init();
+      hideLoading();
+      showToast('CSV Atual carregado ✅');
+    }catch(err){
+      console.error(err);
+      hideLoading();
+      showToast('Falha ao ler o CSV Atual ❌');
+    }
+  };
+  r.readAsText(f,'UTF-8');
+});
+
+/* ==========================
+   FILTROS
+========================== */
 document.getElementById('busca').addEventListener('input', renderFiltrado);
 document.getElementById('filtroCategoria').addEventListener('change', renderFiltrado);
 document.getElementById('ordem').addEventListener('change', renderFiltrado);
 document.querySelectorAll('input[name="imgMode"]').forEach(r=>r.addEventListener('change', renderFiltrado));
 
-/* CSV parser robusto */
+/* ==========================
+   CSV PARSER
+========================== */
 function detectSep(headerLine){
   if(headerLine.includes('\t')) return '\t';
   if(headerLine.includes(';')) return ';';
@@ -623,196 +702,6 @@ function parseCSV(csv){
   }
   return out;
 }
-
-function init(){
-  montarKPIs();
-  montarFiltros();
-  montarRankingsCompactos();
-  renderFiltrado();
-}
-
-/* KPIs */
-function montarKPIs(){
-  let esp=0, cont=0, div=0, sob=0;
-  dados.forEach(i=>{
-    const e = toNum(i['QTD ESPERADA']);
-    const c = toNum(i['QTD CONTADA']);
-    const d = toNum(i['QTD DIVERGENTE']);
-    const s = toNum(i['QTD SOBRA']);
-    esp += e; cont += c; sob += s;
-    if(d < 0) div += Math.abs(d);
-  });
-  document.getElementById('kEsperada').innerText = Math.round(esp);
-  document.getElementById('kContada').innerText = Math.round(cont);
-  document.getElementById('kDivergencia').innerText = Math.round(div);
-  document.getElementById('kSobra').innerText = Math.round(sob);
-}
-
-function montarFiltros(){
-  const filtroCategoria = document.getElementById('filtroCategoria');
-  filtroCategoria.innerHTML = '<option value="">Todas categorias</option>';
-  const set = new Set(dados.map(i=>i['NÍVEL 1']).filter(Boolean));
-  [...set].sort((a,b)=>String(a).localeCompare(String(b))).forEach(c=>{
-    const o = document.createElement('option');
-    o.value = c; o.textContent = c;
-    filtroCategoria.appendChild(o);
-  });
-}
-
-/* Chips (lista de nomes) */
-function setNamesOnly(elId, names){
-  const el = document.getElementById(elId);
-  el.innerHTML = '';
-  names.forEach(n=>{
-    const chip = document.createElement('div');
-    chip.className = 'chip';
-    chip.textContent = n;
-    el.appendChild(chip);
-  });
-}
-
-/* Ranking: gera top5 + lista completa */
-function buildFullRanking(keyName){
-  const agg = {};
-  dados.forEach(i=>{
-    const d = toNum(i['QTD DIVERGENTE']);
-    if(d < 0){
-      const k = (i[keyName] || 'N/I');
-      agg[k] = (agg[k] || 0) + Math.abs(d);
-    }
-  });
-
-  const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
-  const total = entries.reduce((sum, [,v])=>sum+v, 0);
-
-  return entries.map(([name, value])=>({
-    name,
-    value,
-    pct: total ? ((value/total)*100) : 0
-  }));
-}
-
-/* Ranking compacto (barra horizontal Top 5) */
-function montarRankingsCompactos(){
-
-  fullRankMarca = buildFullRanking('MARCA');
-  fullRankCategoria = buildFullRanking('NÍVEL 1');
-
-  function criarRankHorizontal(canvasId, list, namesElId){
-    const top = list.slice(0,5);
-
-    const labels = top.map((it)=>{
-      const txt = String(it.name);
-      return (txt.length > 18) ? txt.match(/.{1,18}/g) : txt;
-    });
-    const values = top.map(it=>it.value);
-    const names = top.map(it=>it.name);
-    const percentuais = top.map(it=>it.pct.toFixed(1));
-
-    setNamesOnly(namesElId, names);
-
-    const ctx = document.getElementById(canvasId);
-
-    if(canvasId === 'rankMarca' && chartMarca) chartMarca.destroy();
-    if(canvasId === 'rankCategoria' && chartCategoria) chartCategoria.destroy();
-
-    const chart = new Chart(ctx,{
-      type:'bar',
-      data:{ labels, datasets:[{ data:values, borderRadius:8, barThickness:18 }] },
-      options:{
-        indexAxis:'y',
-        responsive:true,
-        maintainAspectRatio:false,
-
-        /* ✅ espaçamento melhor pra não cortar e não embolar */
-        layout:{ padding:{ left:10, right:70 } },
-
-        plugins:{
-          legend:{display:false},
-          tooltip:{
-            callbacks:{
-              label:function(context){
-                const val = context.raw;
-                const pct = percentuais[context.dataIndex];
-                return `Perda: ${val} | ${pct}% do total`;
-              }
-            }
-          }
-        },
-        scales:{
-          x:{ beginAtZero:true, grace:'20%', grid:{display:false}, ticks:{display:false} },
-          y:{ grid:{display:false}, ticks:{autoSkip:false,padding:20} }
-        }
-      },
-      plugins:[{
-        id:'labelsInsideBars',
-        afterDatasetsDraw(chart){
-          const {ctx, chartArea} = chart;
-          ctx.save();
-
-          chart.getDatasetMeta(0).data.forEach((bar,index)=>{
-            const val = values[index];
-            const pct = percentuais[index];
-
-            ctx.fillStyle = '#111827';
-            ctx.font = 'bold 11px Segoe UI';
-            ctx.textBaseline = 'middle';
-
-            // ✅ Se a barra for pequena, escreve do lado direito (não colide com o eixo)
-            const safeLeft = chartArea.left + 60;
-            const isSmall = bar.x < safeLeft;
-
-            if(isSmall){
-              ctx.textAlign = 'left';
-              ctx.fillText(`${val} (${pct}%)`, bar.x + 8, bar.y);
-            }else{
-              ctx.textAlign = 'right';
-              ctx.fillText(`${val} (${pct}%)`, bar.x - 6, bar.y);
-            }
-          });
-
-          ctx.restore();
-        }
-      }]
-    });
-
-    if(canvasId === 'rankMarca') chartMarca = chart;
-    if(canvasId === 'rankCategoria') chartCategoria = chart;
-  }
-
-  criarRankHorizontal('rankMarca', fullRankMarca, 'namesMarca');
-  criarRankHorizontal('rankCategoria', fullRankCategoria, 'namesCategoria');
-}
-
-/* Render da lista completa */
-function renderFullList(mode, query){
-  const list = (mode === 'MARCA') ? fullRankMarca : fullRankCategoria;
-  const q = String(query || '').toLowerCase().trim();
-
-  const filtered = q
-    ? list.filter(it => String(it.name).toLowerCase().includes(q))
-    : list;
-
-  listBody.innerHTML = '';
-
-  if(!filtered.length){
-    listBody.innerHTML = `<tr><td colspan="4" style="padding:14px;color:#64748b">Nenhum item encontrado.</td></tr>`;
-    return;
-  }
-
-  filtered.forEach((it, idx)=>{
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><span class="pill">#${idx+1}</span> &nbsp; <b>${escapeHtml(it.name)}</b></td>
-      <td>${mode === 'MARCA' ? 'Marca' : 'Categoria'}</td>
-      <td><b>${Math.round(it.value)}</b></td>
-      <td>${it.pct.toFixed(2)}%</td>
-    `;
-    listBody.appendChild(tr);
-  });
-}
-
-/* Segurança básica pra texto (evitar quebrar html) */
 function escapeHtml(str){
   return String(str ?? '')
     .replaceAll('&','&amp;')
@@ -822,14 +711,123 @@ function escapeHtml(str){
     .replaceAll("'","&#039;");
 }
 
+/* ==========================
+   INIT
+========================== */
+function init(){
+  montarFiltros();
+  montarKPIsComparacao();
+  montarRankingsCompactos();
+  renderFiltrado();
+}
+
+function resetTela(){
+  // KPIs
+  ['kEsperada','kContada','kDivergencia','kSobra','kSkusDiv'].forEach(id=>{
+    document.getElementById(id).innerText = '0';
+  });
+  ['dEsperada','dContada','dDivergencia','dSobra','dSkusDiv'].forEach(id=>{
+    document.getElementById(id).innerHTML = '';
+  });
+
+  // filtros
+  document.getElementById('filtroCategoria').innerHTML = '<option value="">Todas categorias</option>';
+  document.getElementById('produtos').innerHTML = '';
+  document.getElementById('namesMarca').innerHTML = '';
+  document.getElementById('namesCategoria').innerHTML = '';
+
+  if(chartMarca){ chartMarca.destroy(); chartMarca=null; }
+  if(chartCategoria){ chartCategoria.destroy(); chartCategoria=null; }
+}
+
+/* ==========================
+   KPIs + % VARIAÇÃO (Atual vs Base)
+========================== */
+function calcKPIs(rows){
+  let esp=0, cont=0, div=0, sob=0;
+  let skusDiv = 0;
+  rows.forEach(i=>{
+    const e = toNum(i['QTD ESPERADA']);
+    const c = toNum(i['QTD CONTADA']);
+    const d = toNum(i['QTD DIVERGENTE']);
+    const s = toNum(i['QTD SOBRA']);
+    esp += e; cont += c; sob += s;
+    if(d < 0) div += Math.abs(d);
+    if(d < 0) skusDiv += 1;
+  });
+  return { esp, cont, div, sob, skusDiv };
+}
+
+function pctVar(atual, base){
+  // se base = 0, não dá % real
+  if(!Number.isFinite(base) || base === 0){
+    if(atual === 0) return null;
+    return Infinity;
+  }
+  return ((atual - base) / base) * 100;
+}
+
+function renderDelta(elId, atual, base){
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+
+  if(!dadosBase.length){
+    el.innerHTML = `<span class="deltaPill deltaNa">Sem base</span>`;
+    return;
+  }
+
+  const v = pctVar(atual, base);
+  if(v === null){
+    el.innerHTML = `<span class="deltaPill deltaNa">0% (base 0)</span>`;
+    return;
+  }
+  if(v === Infinity){
+    el.innerHTML = `<span class="deltaPill deltaUp">+∞% (base 0)</span>`;
+    return;
+  }
+
+  const sign = v > 0 ? '+' : '';
+  const cls = v > 0 ? 'deltaUp' : (v < 0 ? 'deltaDown' : 'deltaNa');
+  el.innerHTML = `<span class="deltaPill ${cls}">${sign}${v.toFixed(1)}%</span> <span>vs Base</span>`;
+}
+
+function montarKPIsComparacao(){
+  const a = calcKPIs(dadosAtual);
+  const b = calcKPIs(dadosBase);
+
+  document.getElementById('kEsperada').innerText = Math.round(a.esp);
+  document.getElementById('kContada').innerText = Math.round(a.cont);
+  document.getElementById('kDivergencia').innerText = Math.round(a.div);
+  document.getElementById('kSobra').innerText = Math.round(a.sob);
+  document.getElementById('kSkusDiv').innerText = Math.round(a.skusDiv);
+
+  renderDelta('dEsperada', a.esp, b.esp);
+  renderDelta('dContada', a.cont, b.cont);
+  renderDelta('dDivergencia', a.div, b.div);
+  renderDelta('dSobra', a.sob, b.sob);
+  renderDelta('dSkusDiv', a.skusDiv, b.skusDiv);
+}
+
+/* ==========================
+   FILTROS / RENDER CARDS
+========================== */
+function montarFiltros(){
+  const filtroCategoria = document.getElementById('filtroCategoria');
+  filtroCategoria.innerHTML = '<option value="">Todas categorias</option>';
+  const set = new Set(dadosAtual.map(i=>i['NÍVEL 1']).filter(Boolean));
+  [...set].sort((a,b)=>String(a).localeCompare(String(b))).forEach(c=>{
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    filtroCategoria.appendChild(o);
+  });
+}
+
 function classificar(div){
   if(div<=-10) return 'badge-critico';
   if(div<0) return 'badge-atencao';
   if(div===0) return 'badge-ok';
   return 'badge-sobra';
 }
-
-/* Categoria tag colorida (baseado no texto) */
 function colorFromText(txt){
   let h = 0;
   const s = String(txt || '');
@@ -842,7 +840,6 @@ function colorFromText(txt){
   };
 }
 
-/* IMAGEM: 8 PRIMEIROS dígitos (numéricos) do SKU */
 function skuPrimeiros8(skuFull){
   const onlyNumbers = String(skuFull || '').replace(/\D/g,'');
   if(onlyNumbers.length < 8) return '';
@@ -859,36 +856,6 @@ function categoriaFallback(categoriaLower){
 function makeImgUrl(sku8){
   return `https://imgcentauro-a.akamaihd.net/900x900/${sku8}.jpg`;
 }
-
-/* RENDER */
-function renderFiltrado(){
-  let f = [...dados];
-
-  const busca = document.getElementById('busca').value.toLowerCase().trim();
-  const cat = document.getElementById('filtroCategoria').value;
-  const ord = document.getElementById('ordem').value;
-  const imgMode = document.querySelector('input[name="imgMode"]:checked').value; // all / with / without
-
-  if(busca){
-    f = f.filter(i=>Object.values(i).join(' ').toLowerCase().includes(busca));
-  }
-  if(cat){
-    f = f.filter(i=>i['NÍVEL 1'] === cat);
-  }
-
-  // só faltantes
-  f = f.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
-
-  // ordenação por maior perda
-  f.sort((a,b)=>{
-    const da = Math.abs(toNum(a['QTD DIVERGENTE']));
-    const db = Math.abs(toNum(b['QTD DIVERGENTE']));
-    return ord==='desc' ? (db-da) : (da-db);
-  });
-
-  renderCards(f, imgMode);
-}
-
 function lojaExata(i){
   const raw = (i['LOCAL'] ?? '').toString().trim();
   if(!raw) return '';
@@ -896,6 +863,53 @@ function lojaExata(i){
   if(!onlyDigits) return raw;
   const cleaned = onlyDigits.replace(/^0+/, '') || '0';
   return cleaned;
+}
+
+/* Lazy-load images */
+let io = null;
+function ensureObserver(){
+  if(io) return;
+  io = new IntersectionObserver((entries)=>{
+    for(const e of entries){
+      if(!e.isIntersecting) continue;
+      const img = e.target;
+      const src = img.getAttribute('data-src');
+      if(src){
+        img.src = src;
+        img.removeAttribute('data-src');
+      }
+      io.unobserve(img);
+    }
+  }, { root: document.querySelector('.main'), rootMargin: '450px 0px', threshold: 0.01 });
+}
+
+function renderFiltrado(){
+  if(!dadosAtual.length){
+    document.getElementById('produtos').innerHTML = '';
+    return;
+  }
+
+  let f = [...dadosAtual];
+
+  const busca = document.getElementById('busca').value.toLowerCase().trim();
+  const cat = document.getElementById('filtroCategoria').value;
+  const ord = document.getElementById('ordem').value;
+  const imgMode = document.querySelector('input[name="imgMode"]:checked').value;
+
+  if(busca) f = f.filter(i=>Object.values(i).join(' ').toLowerCase().includes(busca));
+  if(cat) f = f.filter(i=>i['NÍVEL 1'] === cat);
+
+  // só faltantes
+  f = f.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
+
+  // ordenação
+  f.sort((a,b)=>{
+    const da = Math.abs(toNum(a['QTD DIVERGENTE']));
+    const db = Math.abs(toNum(b['QTD DIVERGENTE']));
+    return ord==='desc' ? (db-da) : (da-db);
+  });
+
+  renderCards(f, imgMode);
 }
 
 function renderCards(arr, imgMode){
@@ -913,10 +927,10 @@ function renderCards(arr, imgMode){
     const tamanho = String(i['TAMANHO'] || '').trim();
 
     const div = toNum(i['QTD DIVERGENTE']);
-    const esperada = toNum(i['QTD ESPERADA']); /* ✅ NOVO */
+    const esperada = toNum(i['QTD ESPERADA']);
     const badge = classificar(div);
 
-    const known = sku8 ? imgStatus.get(sku8) : undefined; // true/false/undefined
+    const known = sku8 ? imgStatus.get(sku8) : undefined;
     const qualifiesWith = !!sku8 && known !== false;
     const qualifiesWithout = !sku8 || known === false;
 
@@ -960,7 +974,7 @@ function renderCards(arr, imgMode){
         <span>Loja: <b>${escapeHtml(loja || '-')}</b></span><br>
         <span>SKU: ${escapeHtml(skuFull)}</span><br>
         <span>GTIN: ${escapeHtml(i['GTIN'] || '')}</span><br>
-        <span>Estoque: <b>${Math.round(esperada)}</b></span><br>
+        <span>QTD Esperada: <b>${Math.round(esperada)}</b></span><br>
         <span class="${badge}">Divergência: ${escapeHtml(i['QTD DIVERGENTE'] || '')}</span>
       </div>
     `;
@@ -969,21 +983,16 @@ function renderCards(arr, imgMode){
     if(img){
       io.observe(img);
 
-      img.addEventListener('load', ()=>{
-        imgStatus.set(sku8, true);
-      }, { once:true });
+      img.addEventListener('load', ()=>{ imgStatus.set(sku8, true); }, { once:true });
 
       img.addEventListener('error', ()=>{
         imgStatus.set(sku8, false);
-
         const fb = categoriaFallback(categoriaLower);
         img.removeAttribute('data-src');
         img.src = fb;
 
         const currentMode = document.querySelector('input[name="imgMode"]:checked').value;
-        if(currentMode === 'with'){
-          card.remove();
-        }
+        if(currentMode === 'with') card.remove();
       }, { once:true });
     }
 
@@ -991,44 +1000,251 @@ function renderCards(arr, imgMode){
   });
 }
 
-/* EXPORT CSV */
-document.getElementById('btnExportCSV').addEventListener('click', ()=>{
-  if(!dados.length) return showToast('Importe um CSV primeiro');
-  let csv='LOCAL,SKU,Produto,Marca,Modelo,Tamanho,Categoria,QTD Esperada,Divergencia\n';
-  dados.filter(i=>toNum(i['QTD DIVERGENTE'])<0).forEach(i=>{
-    csv+=`${(i['LOCAL']||'')},${(i['SKU']||'')},${(i['NOME DO PRODUTO']||'')},${(i['MARCA']||'')},${(i['MODELO']||'')},${(i['TAMANHO']||'')},${(i['NÍVEL 1']||'')},${(i['QTD ESPERADA']||'')},${(i['QTD DIVERGENTE']||'')}\n`;
+/* ==========================
+   RANKINGS
+========================== */
+function setNamesOnly(elId, names){
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  names.forEach(n=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = n;
+    el.appendChild(chip);
   });
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='perdas.csv';
+}
+
+function buildPerdaRanking(rows, keyName){
+  const agg = {};
+  rows.forEach(i=>{
+    const d = toNum(i['QTD DIVERGENTE']);
+    if(d < 0){
+      const k = (i[keyName] || 'N/I');
+      agg[k] = (agg[k] || 0) + Math.abs(d);
+    }
+  });
+
+  const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  const total = entries.reduce((sum, [,v])=>sum+v, 0);
+
+  return entries.map(([name, value])=>({
+    name,
+    value,
+    pct: total ? ((value/total)*100) : 0
+  }));
+}
+
+function wrapLabelSmart(text, maxChars = 18){
+  const t = String(text || '').trim();
+  if(!t) return t;
+  if(t.length <= maxChars) return t;
+
+  const words = t.split(/\s+/);
+  const lines = [];
+  let line = '';
+
+  for(const w of words){
+    if(w.length > maxChars){
+      if(line) lines.push(line);
+      lines.push(w.slice(0, maxChars-3) + '...');
+      line = '';
+      continue;
+    }
+    const test = line ? (line + ' ' + w) : w;
+    if(test.length <= maxChars){
+      line = test;
+    }else{
+      if(line) lines.push(line);
+      line = w;
+    }
+  }
+  if(line) lines.push(line);
+
+  if(lines.length > 2){
+    const first = lines[0];
+    const rest = lines.slice(1).join(' ');
+    const cut = rest.length > maxChars ? (rest.slice(0, maxChars-3) + '...') : rest;
+    return [first, cut];
+  }
+  return lines;
+}
+
+function montarRankingsCompactos(){
+  fullRankMarca = buildPerdaRanking(dadosAtual, 'MARCA');
+  fullRankCategoria = buildPerdaRanking(dadosAtual, 'NÍVEL 1');
+
+  criarRankHorizontal('rankMarca', fullRankMarca, 'namesMarca', true);
+  criarRankHorizontal('rankCategoria', fullRankCategoria, 'namesCategoria', false);
+}
+
+function criarRankHorizontal(canvasId, fullList, namesElId){
+  const top = fullList.slice(0,5);
+
+  const labels = top.map(it => wrapLabelSmart(it.name, 18));
+  const values = top.map(it => it.value);
+  const percentuais = top.map(it => it.pct.toFixed(1));
+  const names = top.map(it => it.name);
+
+  setNamesOnly(namesElId, names);
+
+  const ctx = document.getElementById(canvasId);
+
+  if(canvasId === 'rankMarca' && chartMarca) chartMarca.destroy();
+  if(canvasId === 'rankCategoria' && chartCategoria) chartCategoria.destroy();
+
+  const chart = new Chart(ctx,{
+    type:'bar',
+    data:{ labels, datasets:[{ data:values, borderRadius:8, barThickness:18 }] },
+    options:{
+      indexAxis:'y',
+      responsive:true,
+      maintainAspectRatio:false,
+      layout:{ padding:{ left:10, right:70 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label:function(context){
+              const val = context.raw;
+              const pct = percentuais[context.dataIndex];
+              return `Perda: ${Math.round(val)} | ${pct}% do total`;
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ beginAtZero:true, grace:'20%', grid:{display:false}, ticks:{display:false} },
+        y:{ grid:{display:false}, ticks:{autoSkip:false,padding:12} }
+      }
+    },
+    plugins:[{
+      id:'labelsInsideBars',
+      afterDatasetsDraw(chart){
+        const {ctx, chartArea} = chart;
+        ctx.save();
+
+        chart.getDatasetMeta(0).data.forEach((bar,index)=>{
+          const val = Math.round(values[index]);
+          const pct = percentuais[index];
+
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 11px Segoe UI';
+          ctx.textBaseline = 'middle';
+
+          const safeLeft = chartArea.left + 60;
+          const isSmall = bar.x < safeLeft;
+
+          const txt = `${val} (${pct}%)`;
+          if(isSmall){
+            ctx.textAlign = 'left';
+            ctx.fillText(txt, bar.x + 8, bar.y);
+          }else{
+            ctx.textAlign = 'right';
+            ctx.fillText(txt, bar.x - 6, bar.y);
+          }
+        });
+
+        ctx.restore();
+      }
+    }]
+  });
+
+  if(canvasId === 'rankMarca') chartMarca = chart;
+  if(canvasId === 'rankCategoria') chartCategoria = chart;
+}
+
+/* Lista completa */
+function renderFullList(mode, query){
+  const list = (mode === 'MARCA') ? fullRankMarca : fullRankCategoria;
+  const q = String(query || '').toLowerCase().trim();
+
+  const filtered = q
+    ? list.filter(it => String(it.name).toLowerCase().includes(q))
+    : list;
+
+  listBody.innerHTML = '';
+
+  if(!filtered.length){
+    listBody.innerHTML = `<tr><td colspan="4" style="padding:14px;color:#64748b">Nenhum item encontrado.</td></tr>`;
+    return;
+  }
+
+  filtered.forEach((it, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="pill">#${idx+1}</span> &nbsp; <b>${escapeHtml(it.name)}</b></td>
+      <td>${mode === 'MARCA' ? 'Marca' : 'Categoria'}</td>
+      <td><b>${Math.round(it.value)}</b></td>
+      <td>${it.pct.toFixed(2)}%</td>
+    `;
+    listBody.appendChild(tr);
+  });
+}
+
+/* ==========================
+   EXPORT CSV (com data/hora)
+========================== */
+document.getElementById('btnExportCSV').addEventListener('click', ()=>{
+  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
+
+  const now = new Date();
+  const stamp = formatStamp(now); // YYYY-MM-DD_HH-mm
+  const readable = formatReadable(now); // dd/mm/yyyy hh:mm
+
+  // exporta só divergentes (como antes)
+  const rows = dadosAtual.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
+
+  let csv = '';
+  // linha de metadata (fica bem prático pra rastrear)
+  csv += `GERADO_EM;${readable}\n`;
+  csv += `TIPO;Perdas (Somente divergência)\n`;
+  csv += `\n`;
+
+  csv += 'LOCAL;SKU;PRODUTO;MARCA;MODELO;TAMANHO;CATEGORIA;QTD_ESPERADA;QTD_CONTADA;QTD_DIVERGENTE;QTD_SOBRA\n';
+
+  rows.forEach(i=>{
+    csv += `${safeCSV(i['LOCAL'])};${safeCSV(i['SKU'])};${safeCSV(i['NOME DO PRODUTO'])};${safeCSV(i['MARCA'])};${safeCSV(i['MODELO'])};${safeCSV(i['TAMANHO'])};${safeCSV(i['NÍVEL 1'])};${safeCSV(i['QTD ESPERADA'])};${safeCSV(i['QTD CONTADA'])};${safeCSV(i['QTD DIVERGENTE'])};${safeCSV(i['QTD SOBRA'])}\n`;
+  });
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `perdas_${stamp}.csv`;
   a.click();
   showToast('CSV exportado ✅');
 });
 
-/* PDF */
-document.getElementById('btnPDF').addEventListener('click', ()=>{
-  if(!dados.length) return showToast('Importe um CSV primeiro');
-  const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF();
-  pdf.text('Relatório Gerencial de Perdas',10,10);
-  let y=20;
+function safeCSV(v){
+  // como estamos usando ';', basta trocar quebras de linha
+  return String(v ?? '').replace(/\r?\n/g,' ').trim();
+}
+function pad2(n){ return String(n).padStart(2,'0'); }
+function formatStamp(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
+}
+function formatReadable(d){
+  return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 
-  const rows = dados.filter(i=>toNum(i['QTD DIVERGENTE'])<0)
-    .sort((a,b)=>Math.abs(toNum(b['QTD DIVERGENTE']))-Math.abs(toNum(a['QTD DIVERGENTE'])))
-    .slice(0,40);
-
-  rows.forEach(i=>{
-    const nome = (i['NOME DO PRODUTO']||'').toString().slice(0,46);
-    const line = `${nome} | Loja ${lojaExata(i)} | Esperada ${i['QTD ESPERADA']||''} | Div ${i['QTD DIVERGENTE']||''}`;
-    pdf.text(line,10,y);
-    y+=6;
-    if(y>280){ pdf.addPage(); y=20; }
-  });
-
-  pdf.save('relatorio_perdas.pdf');
-  showToast('PDF gerado ✅');
-});
+/* ==========================
+   BOOT: CARREGA DO LOCALSTORAGE
+========================== */
+(function boot(){
+  loadFromLocal();
+  if(dadosAtual.length){
+    init();
+    // aviso curto
+    const meta = localStorage.getItem(LS_KEY_META);
+    if(meta){
+      try{
+        const m = JSON.parse(meta);
+        if(m?.savedAt) showToast('Dados restaurados do local ✅');
+      }catch(e){}
+    }
+  }else{
+    resetTela();
+  }
+})();
 </script>
 
 </body>
