@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inventário Pro Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7;color:#111827;height:100vh;overflow:hidden}
+
+/* ===== TOP BAR ===== */
+.topbar{
+  height:55px;background:#0f172a;color:#fff;
+  display:flex;align-items:center;padding:0 15px;gap:15px;
+}
+.menu-btn{font-size:22px;cursor:pointer;user-select:none}
+.title{font-weight:700;font-size:18px}
+
+/* ===== OVERLAY MENU ===== */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.4);
+  backdrop-filter:blur(4px);
+  display:none;z-index:50;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  position:fixed;top:0;left:-260px;width:260px;height:100vh;
+  background:#0f172a;color:#fff;padding:20px;
+  transition:.25s ease;z-index:60;display:flex;flex-direction:column;
+}
+.sidebar.active{left:0}
+.sidebar h2{margin:0 0 16px 0}
+.sidebar button{
+  margin-bottom:10px;padding:12px;border:none;border-radius:10px;
+  background:#1d4ed8;color:#fff;cursor:pointer;font-weight:600;
+}
+.sidebar button.secondary{background:#334155}
+.sidebar .hint{font-size:12px;color:#cbd5e1;line-height:1.35;margin-top:6px}
+
+/* ===== MAIN ===== */
+.main{padding:15px;height:calc(100vh - 55px);overflow:auto}
+
+/* CONTROLS */
+.controls{
+  background:#fff;padding:12px;border-radius:12px;
+  display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.08);
+}
+input,select{
+  padding:10px;border-radius:8px;border:1px solid #cbd5e1;
+}
+.toggleWrap{
+  display:flex;gap:10px;align-items:center;
+  padding:6px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;
+}
+.switch{
+  display:flex;gap:8px;align-items:center;font-size:13px;color:#334155;
+}
+.switch input{width:18px;height:18px}
+
+/* KPIs */
+.kpis{
+  margin-top:15px;display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:12px;
+}
+.kpi{
+  background:#fff;padding:15px;border-radius:14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.kpi h4{margin:0;color:#64748b;font-size:13px}
+.kpi b{font-size:22px}
+
+/* RANKS */
+.grid{
+  margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:15px;
+}
+.panel{
+  background:#fff;padding:14px;border-radius:14px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
+}
+.panel h3{margin:0 0 10px 0}
+.rankTopRow{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:8px;
+}
+.viewAllBtn{
+  border:none;border-radius:10px;
+  padding:9px 10px;
+  background:#0f172a;color:#fff;
+  font-weight:700;cursor:pointer;
+  font-size:12px;
+  white-space:nowrap;
+}
+
+/* gráfico ocupa largura total */
+.rankRow{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap:15px;
+}
+.chartBox{
+  width:100%;
+  height:250px; /* ✅ mais alto pra não embolar */
+  border-radius:20px;
+  background:#fff;
+  padding:20px;
+}
+.chartBox canvas{
+  width:100% !important;
+  height:100% !important;
+}
+.namesOnly{
+  display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;
+}
+.chip{
+  padding:6px 10px;border-radius:999px;
+  border:1px solid #e2e8f0;background:#f8fafc;
+  font-size:12px;color:#334155;
+}
+
+/* CARDS */
+.products{
+  margin-top:20px;display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;
+}
+.card{
+  background:#fff;border-radius:16px;padding:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.1);
+}
+.thumb{
+  width:100%;height:190px;border-radius:12px;margin-bottom:8px;
+  background:#f8fafc;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.card img{
+  width:100%;height:190px;object-fit:contain;background:#f8fafc;border-radius:12px;
+}
+.noimgBox{
+  width:100%;height:190px;border-radius:12px;
+  background:#f1f5f9;color:#64748b;font-weight:600;
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
+}
+.meta{margin-top:6px;color:#334155;font-size:13px;line-height:1.35}
+.small{color:#64748b;font-size:12px}
+.badge-critico{color:#b91c1c;font-weight:700}
+.badge-atencao{color:#d97706;font-weight:700}
+.badge-ok{color:#047857;font-weight:700}
+.badge-sobra{color:#2563eb;font-weight:700}
+
+/* Categoria tag bonita */
+.catTag{
+  display:inline-block;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  margin:6px 0 6px 0;
+  border:1px solid rgba(0,0,0,.06);
+}
+
+/* ✅ TAMANHO tag bonita */
+.sizeTag{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  margin-left:6px;
+  background:#111827;
+  color:#fff;
+  border:1px solid rgba(0,0,0,.06);
+}
+.sizeTag small{
+  font-weight:700;
+  opacity:.8;
+  font-size:11px;
+}
+
+/* TOAST */
+.toast{
+  position:fixed;top:20px;right:20px;
+  background:#0f172a;color:#fff;padding:14px 18px;border-radius:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+  opacity:0;transform:translateY(-20px);transition:.3s;
+  z-index:120;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* LOADING MODAL (center + blur) */
+.loadingOverlay{
+  position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.35);backdrop-filter:blur(6px);
+  z-index:200;
+}
+.loadingCard{
+  background:#111827;color:#fff;border-radius:16px;padding:22px 18px;
+  width:min(420px,92vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);
+}
+.spinner{
+  width:28px;height:28px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.25);
+  border-top-color:#fff;display:inline-block;
+  animation:spin .9s linear infinite;margin-bottom:10px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ABOUT OVERLAY */
+.aboutOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.45);
+  backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;
+  z-index:300;
+}
+.aboutCard{
+  width:min(820px,94vw);
+  max-height:86vh;overflow:auto;
+  background:#fff;border-radius:18px;
+  box-shadow:0 24px 70px rgba(0,0,0,.35);
+  padding:18px;
+}
+.aboutHeader{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;
+}
+.aboutHeader h2{margin:0;font-size:18px}
+.closeBtn{
+  border:none;border-radius:10px;
+  background:#0f172a;color:#fff;
+  padding:10px 12px;cursor:pointer;font-weight:700;
+}
+.aboutBody{color:#334155;line-height:1.55;font-size:14px}
+.aboutBody h3{margin:14px 0 6px 0}
+.aboutBody ul{margin:8px 0 0 18px}
+
+/* LISTA COMPLETA (modal) */
+.listOverlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.45);
+  backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;
+  z-index:400;
+}
+.listCard{
+  width:min(920px,94vw);
+  max-height:86vh;overflow:auto;
+  background:#fff;border-radius:18px;
+  box-shadow:0 24px 70px rgba(0,0,0,.35);
+  padding:16px;
+}
+.listHeader{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;
+}
+.listHeader h2{margin:0;font-size:16px}
+.listTools{
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.listTools input{
+  padding:9px 10px;border-radius:10px;border:1px solid #cbd5e1;min-width:220px;
+}
+.listTable{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+}
+.listTable th, .listTable td{
+  padding:10px;
+  border-bottom:1px solid #e2e8f0;
+  font-size:13px;
+  vertical-align:top;
+}
+.listTable th{
+  text-align:left;
+  position:sticky;top:0;background:#fff;
+  z-index:2;
+}
+.pill{
+  display:inline-block;
+  padding:3px 8px;border-radius:999px;
+  background:#f1f5f9;border:1px solid #e2e8f0;
+  font-size:12px;color:#334155;
+}
+
+@media (max-width: 860px){
+  .grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="menu-btn" id="menuBtn">☰</div>
+  <div class="title">Inventário Pro</div>
+</div>
+
+<!-- OVERLAY MENU -->
+<div class="overlay" id="overlay"></div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <h2>Menu</h2>
+  <button id="btnUpload">Upload CSV</button>
+  <button class="secondary" id="btnExportCSV">Exportar CSV</button>
+  <button class="secondary" id="btnPDF">Gerar PDF</button>
+  <button class="secondary" id="btnSobre">Sobre o projeto</button>
+
+  <div class="hint">
+    • Atualizado  <b>25/02/2026</b><br>
+   
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">OK</div>
+
+<!-- LOADING MODAL -->
+<div class="loadingOverlay" id="loadingOverlay">
+  <div class="loadingCard">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-weight:700;font-size:16px;margin-bottom:6px">Carregando...</div>
+    <div id="loadingSub" style="opacity:.85;font-size:13px">Aguarde um instante</div>
+  </div>
+</div>
+
+<!-- ABOUT OVERLAY -->
+<div class="aboutOverlay" id="aboutOverlay">
+  <div class="aboutCard" role="dialog" aria-modal="true">
+    <div class="aboutHeader">
+      <h2>Sobre o projeto</h2>
+      <button class="closeBtn" id="btnCloseAbout">Fechar</button>
+    </div>
+    <div class="aboutBody" id="aboutBody">
+      <p><b>Inventário Pro</b> é um dashboard criado para aumentar a eficiência no inventário, destacando faltas (QTD DIVERGENTE &lt; 0), sobras e rankings gerenciais.</p>
+      <h3>Objetivo</h3>
+      <ul>
+        <li>Facilitar a análise de perdas e divergências por produto.</li>
+        <li>Priorizar ações (maior perda → menor).</li>
+        <li>Apoiar tomada de decisão com indicadores e rankings.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- LISTA COMPLETA MODAL -->
+<div class="listOverlay" id="listOverlay">
+  <div class="listCard" role="dialog" aria-modal="true">
+    <div class="listHeader">
+      <h2 id="listTitle">Lista completa</h2>
+      <div class="listTools">
+        <input type="text" id="listSearch" placeholder="Buscar na lista (ex: Nike, Futebol, Corrida...)">
+        <button class="closeBtn" id="btnCloseList">Fechar</button>
+      </div>
+    </div>
+
+    <table class="listTable" id="listTable">
+      <thead>
+        <tr>
+          <th style="width:38%">Item</th>
+          <th style="width:22%">Grupo</th>
+          <th style="width:20%">Perda total</th>
+          <th style="width:20%">% do total</th>
+        </tr>
+      </thead>
+      <tbody id="listBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+
+  <div class="controls">
+    <input type="file" id="csvFile" accept=".csv" hidden>
+
+    <input type="text" id="busca" placeholder="Busca global (SKU, GTIN, produto, marca)" style="min-width:240px;flex:1">
+
+    <select id="filtroCategoria">
+      <option value="">Todas categorias</option>
+    </select>
+
+    <select id="ordem">
+      <option value="desc">Maior perda → Menor</option>
+      <option value="asc">Menor perda → Maior</option>
+    </select>
+
+    <div class="toggleWrap">
+      <div class="switch">
+        <input type="radio" name="imgMode" id="modeAll" value="all" checked>
+        <label for="modeAll">Todos</label>
+      </div>
+      <div class="switch">
+        <input type="radio" name="imgMode" id="modeWith" value="with">
+        <label for="modeWith">Com imagem</label>
+      </div>
+      <div class="switch">
+        <input type="radio" name="imgMode" id="modeWithout" value="without">
+        <label for="modeWithout">Sem imagem</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><h4>Estoque Total</h4><b id="kEsperada">0</b></div>
+    <div class="kpi"><h4>Quantidade Coletada</h4><b id="kContada">0</b></div>
+    <div class="kpi"><h4>Divergência Total</h4><b id="kDivergencia">0</b></div>
+    <div class="kpi"><h4>Sobra Total</h4><b id="kSobra">0</b></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="rankTopRow">
+        <h3 style="margin:0">Ranking por Marca (Top 5)</h3>
+        <button class="viewAllBtn" id="btnListaMarca">Ver lista completa</button>
+      </div>
+      <div class="rankRow">
+        <div class="chartBox"><canvas id="rankMarca"></canvas></div>
+        <div class="namesOnly" id="namesMarca"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="rankTopRow">
+        <h3 style="margin:0">Ranking por Categoria (Top 5)</h3>
+        <button class="viewAllBtn" id="btnListaCategoria">Ver lista completa</button>
+      </div>
+      <div class="rankRow">
+        <div class="chartBox"><canvas id="rankCategoria"></canvas></div>
+        <div class="namesOnly" id="namesCategoria"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="products" id="produtos"></div>
+
+</div>
+
+<script>
+let dados = [];
+let chartMarca = null;
+let chartCategoria = null;
+
+// status por SKU8: true (carregou), false (falhou)
+const imgStatus = new Map();
+
+// cache das listas completas
+let fullRankMarca = [];
+let fullRankCategoria = [];
+let currentListMode = 'MARCA'; // ou 'CATEGORIA'
+
+// IntersectionObserver (carrega imagens só quando aparece)
+let io = null;
+function ensureObserver(){
+  if(io) return;
+  io = new IntersectionObserver((entries)=>{
+    for(const e of entries){
+      if(!e.isIntersecting) continue;
+      const img = e.target;
+      const src = img.getAttribute('data-src');
+      if(src){
+        img.src = src;
+        img.removeAttribute('data-src');
+      }
+      io.unobserve(img);
+    }
+  }, { root: document.querySelector('.main'), rootMargin: '450px 0px', threshold: 0.01 });
+}
+
+/* MENU */
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+document.getElementById('menuBtn').addEventListener('click', toggleMenu);
+overlay.addEventListener('click', toggleMenu);
+
+function toggleMenu(){
+  const active = sidebar.classList.toggle('active');
+  overlay.style.display = active ? 'block' : 'none';
+}
+
+/* TOAST */
+const toast = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 2600);
+}
+
+/* LOADING MODAL + DELAY */
+const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.getElementById('loadingText');
+const loadingSub = document.getElementById('loadingSub');
+function showLoading(title, sub){
+  loadingText.textContent = title || 'Carregando...';
+  loadingSub.textContent = sub || 'Aguarde um instante';
+  loadingOverlay.style.display = 'flex';
+}
+function hideLoading(){ loadingOverlay.style.display = 'none'; }
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+
+/* ABOUT OVERLAY */
+const aboutOverlay = document.getElementById('aboutOverlay');
+document.getElementById('btnSobre').addEventListener('click', ()=>{
+  if(sidebar.classList.contains('active')) toggleMenu();
+  aboutOverlay.style.display = 'flex';
+});
+document.getElementById('btnCloseAbout').addEventListener('click', ()=>{ aboutOverlay.style.display = 'none'; });
+aboutOverlay.addEventListener('click', (e)=>{ if(e.target === aboutOverlay) aboutOverlay.style.display = 'none'; });
+
+/* LISTA COMPLETA (modal) */
+const listOverlay = document.getElementById('listOverlay');
+const listTitle = document.getElementById('listTitle');
+const listBody = document.getElementById('listBody');
+const listSearch = document.getElementById('listSearch');
+
+document.getElementById('btnCloseList').addEventListener('click', closeListModal);
+listOverlay.addEventListener('click', (e)=>{ if(e.target === listOverlay) closeListModal(); });
+
+document.getElementById('btnListaMarca').addEventListener('click', ()=>{
+  if(!dados.length) return showToast('Importe um CSV primeiro');
+  openListModal('MARCA');
+});
+document.getElementById('btnListaCategoria').addEventListener('click', ()=>{
+  if(!dados.length) return showToast('Importe um CSV primeiro');
+  openListModal('CATEGORIA');
+});
+
+listSearch.addEventListener('input', ()=>{
+  renderFullList(currentListMode, listSearch.value);
+});
+
+function openListModal(mode){
+  currentListMode = mode;
+  listSearch.value = '';
+  listTitle.textContent = (mode === 'MARCA')
+    ? 'Lista completa — Ranking por Marca (somente divergência)'
+    : 'Lista completa — Ranking por Categoria (somente divergência)';
+  renderFullList(mode, '');
+  listOverlay.style.display = 'flex';
+}
+function closeListModal(){
+  listOverlay.style.display = 'none';
+}
+
+/* Upload automático */
+const csvFile = document.getElementById('csvFile');
+document.getElementById('btnUpload').addEventListener('click', ()=>csvFile.click());
+
+csvFile.addEventListener('change', async ()=>{
+  const f = csvFile.files[0];
+  if(!f) return;
+
+  if(sidebar.classList.contains('active')) toggleMenu();
+
+  const minDelayMs = 900;
+  const start = performance.now();
+  showLoading('Importando CSV...', 'Lendo e processando os dados');
+
+  const r = new FileReader();
+  r.onload = async (e)=>{
+    try{
+      dados = parseCSV(e.target.result);
+      imgStatus.clear();
+
+      const elapsed = performance.now() - start;
+      if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
+
+      init();
+      hideLoading();
+      showToast('CSV carregado com sucesso ✅');
+    }catch(err){
+      console.error(err);
+      hideLoading();
+      showToast('Falha ao ler o CSV ❌');
+    }
+  };
+  r.readAsText(f,'UTF-8');
+});
+
+/* Filtros */
+document.getElementById('busca').addEventListener('input', renderFiltrado);
+document.getElementById('filtroCategoria').addEventListener('change', renderFiltrado);
+document.getElementById('ordem').addEventListener('change', renderFiltrado);
+document.querySelectorAll('input[name="imgMode"]').forEach(r=>r.addEventListener('change', renderFiltrado));
+
+/* CSV parser robusto */
+function detectSep(headerLine){
+  if(headerLine.includes('\t')) return '\t';
+  if(headerLine.includes(';')) return ';';
+  if(headerLine.includes(',')) return ',';
+  return ';';
+}
+function toNum(x){
+  if(x === null || x === undefined) return 0;
+  const s = String(x).trim();
+  if(!s) return 0;
+  const n = Number(s.replace(/\s+/g,'').replace(',','.'));
+  return Number.isFinite(n) ? n : 0;
+}
+function parseCSV(csv){
+  const linhas = csv.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim());
+  if(linhas.length < 2) return [];
+  const sep = detectSep(linhas[0]);
+  const headers = linhas[0].split(sep).map(h=>h.trim());
+  const out = [];
+  for(let i=1;i<linhas.length;i++){
+    const vals = linhas[i].split(sep);
+    const obj = {};
+    headers.forEach((h,j)=>obj[h]= (vals[j] ?? '').trim());
+    out.push(obj);
+  }
+  return out;
+}
+
+function init(){
+  montarKPIs();
+  montarFiltros();
+  montarRankingsCompactos();
+  renderFiltrado();
+}
+
+/* KPIs */
+function montarKPIs(){
+  let esp=0, cont=0, div=0, sob=0;
+  dados.forEach(i=>{
+    const e = toNum(i['QTD ESPERADA']);
+    const c = toNum(i['QTD CONTADA']);
+    const d = toNum(i['QTD DIVERGENTE']);
+    const s = toNum(i['QTD SOBRA']);
+    esp += e; cont += c; sob += s;
+    if(d < 0) div += Math.abs(d);
+  });
+  document.getElementById('kEsperada').innerText = Math.round(esp);
+  document.getElementById('kContada').innerText = Math.round(cont);
+  document.getElementById('kDivergencia').innerText = Math.round(div);
+  document.getElementById('kSobra').innerText = Math.round(sob);
+}
+
+function montarFiltros(){
+  const filtroCategoria = document.getElementById('filtroCategoria');
+  filtroCategoria.innerHTML = '<option value="">Todas categorias</option>';
+  const set = new Set(dados.map(i=>i['NÍVEL 1']).filter(Boolean));
+  [...set].sort((a,b)=>String(a).localeCompare(String(b))).forEach(c=>{
+    const o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    filtroCategoria.appendChild(o);
+  });
+}
+
+/* Chips (lista de nomes) */
+function setNamesOnly(elId, names){
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  names.forEach(n=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.textContent = n;
+    el.appendChild(chip);
+  });
+}
+
+/* Ranking: gera top5 + lista completa */
+function buildFullRanking(keyName){
+  const agg = {};
+  dados.forEach(i=>{
+    const d = toNum(i['QTD DIVERGENTE']);
+    if(d < 0){
+      const k = (i[keyName] || 'N/I');
+      agg[k] = (agg[k] || 0) + Math.abs(d);
+    }
+  });
+
+  const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  const total = entries.reduce((sum, [,v])=>sum+v, 0);
+
+  return entries.map(([name, value])=>({
+    name,
+    value,
+    pct: total ? ((value/total)*100) : 0
+  }));
+}
+
+/* Ranking compacto (barra horizontal Top 5) */
+function montarRankingsCompactos(){
+
+  fullRankMarca = buildFullRanking('MARCA');
+  fullRankCategoria = buildFullRanking('NÍVEL 1');
+
+  function criarRankHorizontal(canvasId, list, namesElId){
+    const top = list.slice(0,5);
+
+    const labels = top.map((it)=>{
+      const txt = String(it.name);
+      return (txt.length > 18) ? txt.match(/.{1,18}/g) : txt;
+    });
+    const values = top.map(it=>it.value);
+    const names = top.map(it=>it.name);
+    const percentuais = top.map(it=>it.pct.toFixed(1));
+
+    setNamesOnly(namesElId, names);
+
+    const ctx = document.getElementById(canvasId);
+
+    if(canvasId === 'rankMarca' && chartMarca) chartMarca.destroy();
+    if(canvasId === 'rankCategoria' && chartCategoria) chartCategoria.destroy();
+
+    const chart = new Chart(ctx,{
+      type:'bar',
+      data:{ labels, datasets:[{ data:values, borderRadius:8, barThickness:18 }] },
+      options:{
+        indexAxis:'y',
+        responsive:true,
+        maintainAspectRatio:false,
+
+        /* ✅ espaçamento melhor pra não cortar e não embolar */
+        layout:{ padding:{ left:10, right:70 } },
+
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            callbacks:{
+              label:function(context){
+                const val = context.raw;
+                const pct = percentuais[context.dataIndex];
+                return `Perda: ${val} | ${pct}% do total`;
+              }
+            }
+          }
+        },
+        scales:{
+          x:{ beginAtZero:true, grace:'20%', grid:{display:false}, ticks:{display:false} },
+          y:{ grid:{display:false}, ticks:{autoSkip:false,padding:20} }
+        }
+      },
+      plugins:[{
+        id:'labelsInsideBars',
+        afterDatasetsDraw(chart){
+          const {ctx, chartArea} = chart;
+          ctx.save();
+
+          chart.getDatasetMeta(0).data.forEach((bar,index)=>{
+            const val = values[index];
+            const pct = percentuais[index];
+
+            ctx.fillStyle = '#111827';
+            ctx.font = 'bold 11px Segoe UI';
+            ctx.textBaseline = 'middle';
+
+            // ✅ Se a barra for pequena, escreve do lado direito (não colide com o eixo)
+            const safeLeft = chartArea.left + 60;
+            const isSmall = bar.x < safeLeft;
+
+            if(isSmall){
+              ctx.textAlign = 'left';
+              ctx.fillText(`${val} (${pct}%)`, bar.x + 8, bar.y);
+            }else{
+              ctx.textAlign = 'right';
+              ctx.fillText(`${val} (${pct}%)`, bar.x - 6, bar.y);
+            }
+          });
+
+          ctx.restore();
+        }
+      }]
+    });
+
+    if(canvasId === 'rankMarca') chartMarca = chart;
+    if(canvasId === 'rankCategoria') chartCategoria = chart;
+  }
+
+  criarRankHorizontal('rankMarca', fullRankMarca, 'namesMarca');
+  criarRankHorizontal('rankCategoria', fullRankCategoria, 'namesCategoria');
+}
+
+/* Render da lista completa */
+function renderFullList(mode, query){
+  const list = (mode === 'MARCA') ? fullRankMarca : fullRankCategoria;
+  const q = String(query || '').toLowerCase().trim();
+
+  const filtered = q
+    ? list.filter(it => String(it.name).toLowerCase().includes(q))
+    : list;
+
+  listBody.innerHTML = '';
+
+  if(!filtered.length){
+    listBody.innerHTML = `<tr><td colspan="4" style="padding:14px;color:#64748b">Nenhum item encontrado.</td></tr>`;
+    return;
+  }
+
+  filtered.forEach((it, idx)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="pill">#${idx+1}</span> &nbsp; <b>${escapeHtml(it.name)}</b></td>
+      <td>${mode === 'MARCA' ? 'Marca' : 'Categoria'}</td>
+      <td><b>${Math.round(it.value)}</b></td>
+      <td>${it.pct.toFixed(2)}%</td>
+    `;
+    listBody.appendChild(tr);
+  });
+}
+
+/* Segurança básica pra texto (evitar quebrar html) */
+function escapeHtml(str){
+  return String(str ?? '')
+    .replaceAll('&','&amp;')
+    .replaceAll('<','&lt;')
+    .replaceAll('>','&gt;')
+    .replaceAll('"','&quot;')
+    .replaceAll("'","&#039;");
+}
+
+function classificar(div){
+  if(div<=-10) return 'badge-critico';
+  if(div<0) return 'badge-atencao';
+  if(div===0) return 'badge-ok';
+  return 'badge-sobra';
+}
+
+/* Categoria tag colorida (baseado no texto) */
+function colorFromText(txt){
+  let h = 0;
+  const s = String(txt || '');
+  for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  const hue = h % 360;
+  return {
+    bg: `hsl(${hue} 85% 96%)`,
+    fg: `hsl(${hue} 45% 28%)`,
+    bd: `hsl(${hue} 60% 85%)`
+  };
+}
+
+/* IMAGEM: 8 PRIMEIROS dígitos (numéricos) do SKU */
+function skuPrimeiros8(skuFull){
+  const onlyNumbers = String(skuFull || '').replace(/\D/g,'');
+  if(onlyNumbers.length < 8) return '';
+  return onlyNumbers.slice(0,8);
+}
+function categoriaFallback(categoriaLower){
+  const imgCalcado='https://i.imgur.com/4YQZ6pO.png';
+  const imgVestuario='https://i.imgur.com/lXK6X6g.png';
+  const imgPadrao='https://i.imgur.com/Z6a7Z3y.png';
+  if(categoriaLower.includes('calc')) return imgCalcado;
+  if(categoriaLower.includes('vest')) return imgVestuario;
+  return imgPadrao;
+}
+function makeImgUrl(sku8){
+  return `https://imgcentauro-a.akamaihd.net/900x900/${sku8}.jpg`;
+}
+
+/* RENDER */
+function renderFiltrado(){
+  let f = [...dados];
+
+  const busca = document.getElementById('busca').value.toLowerCase().trim();
+  const cat = document.getElementById('filtroCategoria').value;
+  const ord = document.getElementById('ordem').value;
+  const imgMode = document.querySelector('input[name="imgMode"]:checked').value; // all / with / without
+
+  if(busca){
+    f = f.filter(i=>Object.values(i).join(' ').toLowerCase().includes(busca));
+  }
+  if(cat){
+    f = f.filter(i=>i['NÍVEL 1'] === cat);
+  }
+
+  // só faltantes
+  f = f.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
+
+  // ordenação por maior perda
+  f.sort((a,b)=>{
+    const da = Math.abs(toNum(a['QTD DIVERGENTE']));
+    const db = Math.abs(toNum(b['QTD DIVERGENTE']));
+    return ord==='desc' ? (db-da) : (da-db);
+  });
+
+  renderCards(f, imgMode);
+}
+
+function lojaExata(i){
+  const raw = (i['LOCAL'] ?? '').toString().trim();
+  if(!raw) return '';
+  const onlyDigits = raw.replace(/\D/g,'');
+  if(!onlyDigits) return raw;
+  const cleaned = onlyDigits.replace(/^0+/, '') || '0';
+  return cleaned;
+}
+
+function renderCards(arr, imgMode){
+  const produtos = document.getElementById('produtos');
+  produtos.innerHTML = '';
+  ensureObserver();
+
+  arr.forEach(i=>{
+    const skuFull = String(i['SKU'] || '');
+    const sku8 = skuPrimeiros8(skuFull);
+
+    const categoria = String(i['NÍVEL 1'] || '');
+    const categoriaLower = categoria.toLowerCase();
+    const modelo = String(i['MODELO'] || '').trim();
+    const tamanho = String(i['TAMANHO'] || '').trim();
+
+    const div = toNum(i['QTD DIVERGENTE']);
+    const esperada = toNum(i['QTD ESPERADA']); /* ✅ NOVO */
+    const badge = classificar(div);
+
+    const known = sku8 ? imgStatus.get(sku8) : undefined; // true/false/undefined
+    const qualifiesWith = !!sku8 && known !== false;
+    const qualifiesWithout = !sku8 || known === false;
+
+    if(imgMode === 'with' && !qualifiesWith) return;
+    if(imgMode === 'without' && !qualifiesWithout) return;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    let thumbHTML = '';
+    if(imgMode === 'without'){
+      thumbHTML = `<div class="noimgBox">Sem imagem<br><span style="font-weight:500">(${sku8 ? 'imagem indisponível' : 'SKU sem 8 dígitos'})</span></div>`;
+    }else{
+      if(!sku8){
+        const fb = categoriaFallback(categoriaLower);
+        thumbHTML = `<img src="${fb}" alt="Imagem padrão">`;
+      }else{
+        const url = makeImgUrl(sku8);
+        thumbHTML = `<img data-src="${url}" alt="Imagem do produto" />`;
+      }
+    }
+
+    const tagColor = colorFromText(categoria);
+    const loja = lojaExata(i);
+
+    card.innerHTML = `
+      <div class="thumb">${thumbHTML}</div>
+
+      <b>${escapeHtml(i['NOME DO PRODUTO'] || '')}</b>
+
+      <div class="meta">
+        <span class="small">
+          ${escapeHtml(i['MARCA'] || '')}${modelo ? ' • ' + escapeHtml(modelo) : ''}
+          ${tamanho ? ` <span class="sizeTag"><small>Tam</small> ${escapeHtml(tamanho)}</span>` : ''}
+        </span><br>
+
+        <span class="catTag" style="background:${tagColor.bg};color:${tagColor.fg};border-color:${tagColor.bd}">
+          ${escapeHtml(categoria || 'SEM CATEGORIA')}
+        </span><br>
+
+        <span>Loja: <b>${escapeHtml(loja || '-')}</b></span><br>
+        <span>SKU: ${escapeHtml(skuFull)}</span><br>
+        <span>GTIN: ${escapeHtml(i['GTIN'] || '')}</span><br>
+        <span>Estoque: <b>${Math.round(esperada)}</b></span><br>
+        <span class="${badge}">Divergência: ${escapeHtml(i['QTD DIVERGENTE'] || '')}</span>
+      </div>
+    `;
+
+    const img = card.querySelector('img[data-src]');
+    if(img){
+      io.observe(img);
+
+      img.addEventListener('load', ()=>{
+        imgStatus.set(sku8, true);
+      }, { once:true });
+
+      img.addEventListener('error', ()=>{
+        imgStatus.set(sku8, false);
+
+        const fb = categoriaFallback(categoriaLower);
+        img.removeAttribute('data-src');
+        img.src = fb;
+
+        const currentMode = document.querySelector('input[name="imgMode"]:checked').value;
+        if(currentMode === 'with'){
+          card.remove();
+        }
+      }, { once:true });
+    }
+
+    produtos.appendChild(card);
+  });
+}
+
+/* EXPORT CSV */
+document.getElementById('btnExportCSV').addEventListener('click', ()=>{
+  if(!dados.length) return showToast('Importe um CSV primeiro');
+  let csv='LOCAL,SKU,Produto,Marca,Modelo,Tamanho,Categoria,QTD Esperada,Divergencia\n';
+  dados.filter(i=>toNum(i['QTD DIVERGENTE'])<0).forEach(i=>{
+    csv+=`${(i['LOCAL']||'')},${(i['SKU']||'')},${(i['NOME DO PRODUTO']||'')},${(i['MARCA']||'')},${(i['MODELO']||'')},${(i['TAMANHO']||'')},${(i['NÍVEL 1']||'')},${(i['QTD ESPERADA']||'')},${(i['QTD DIVERGENTE']||'')}\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='perdas.csv';
+  a.click();
+  showToast('CSV exportado ✅');
+});
+
+/* PDF */
+document.getElementById('btnPDF').addEventListener('click', ()=>{
+  if(!dados.length) return showToast('Importe um CSV primeiro');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF();
+  pdf.text('Relatório Gerencial de Perdas',10,10);
+  let y=20;
+
+  const rows = dados.filter(i=>toNum(i['QTD DIVERGENTE'])<0)
+    .sort((a,b)=>Math.abs(toNum(b['QTD DIVERGENTE']))-Math.abs(toNum(a['QTD DIVERGENTE'])))
+    .slice(0,40);
+
+  rows.forEach(i=>{
+    const nome = (i['NOME DO PRODUTO']||'').toString().slice(0,46);
+    const line = `${nome} | Loja ${lojaExata(i)} | Esperada ${i['QTD ESPERADA']||''} | Div ${i['QTD DIVERGENTE']||''}`;
+    pdf.text(line,10,y);
+    y+=6;
+    if(y>280){ pdf.addPage(); y=20; }
+  });
+
+  pdf.save('relatorio_perdas.pdf');
+  showToast('PDF gerado ✅');
+});
+</script>
+
+</body>
+</html>
