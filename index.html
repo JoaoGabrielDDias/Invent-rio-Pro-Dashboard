@@ -6,40 +6,39 @@
 <title>Inventário Pro Dashboard</title>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7;color:#111827;height:100vh;overflow:hidden}
+:root{
+  --bg:#eef2f7; --card:#fff; --ink:#0f172a; --muted:#64748b;
+  --line:#e2e8f0; --brand:#1d4ed8;
+  --ok:#047857; --warn:#d97706; --bad:#b91c1c; --info:#2563eb;
+}
 
 /* ===== TOP BAR ===== */
-.topbar{
-  height:55px;background:#0f172a;color:#fff;
-  display:flex;align-items:center;padding:0 15px;gap:15px;
-}
+.topbar{height:55px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:0 15px;gap:15px}
 .menu-btn{font-size:22px;cursor:pointer;user-select:none}
-.title{font-weight:700;font-size:18px}
+.title{font-weight:900;font-size:18px}
 
 /* ===== OVERLAY MENU ===== */
-.overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,0.4);
-  backdrop-filter:blur(4px);
-  display:none;z-index:50;
-}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);display:none;z-index:50}
 
 /* ===== SIDEBAR ===== */
 .sidebar{
   position:fixed;top:0;left:-270px;width:270px;height:100vh;
-  background:#0f172a;color:#fff;padding:20px;
+  background:var(--ink);color:#fff;padding:20px;
   transition:.25s ease;z-index:60;display:flex;flex-direction:column;
 }
 .sidebar.active{left:0}
 .sidebar h2{margin:0 0 16px 0}
 .sidebar button{
   margin-bottom:10px;padding:12px;border:none;border-radius:10px;
-  background:#1d4ed8;color:#fff;cursor:pointer;font-weight:700;
+  background:var(--brand);color:#fff;cursor:pointer;font-weight:900;
 }
 .sidebar button.secondary{background:#334155}
-.sidebar button.danger{background:#b91c1c}
+.sidebar button.danger{background:var(--bad)}
 .sidebar .hint{font-size:12px;color:#cbd5e1;line-height:1.35;margin-top:8px}
 
 /* ===== MAIN ===== */
@@ -47,20 +46,22 @@ body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7;color:#111827;height
 
 /* CONTROLS */
 .controls{
-  background:#fff;padding:12px;border-radius:12px;
+  background:var(--card);padding:12px;border-radius:12px;
   display:flex;gap:10px;flex-wrap:wrap;align-items:center;
   box-shadow:0 2px 6px rgba(0,0,0,.08);
 }
-input,select{
-  padding:10px;border-radius:8px;border:1px solid #cbd5e1;
+input,select{padding:10px;border-radius:8px;border:1px solid #cbd5e1}
+.btn{
+  border:none;border-radius:10px;padding:10px 12px;
+  background:var(--ink);color:#fff;font-weight:900;cursor:pointer;
 }
-.toggleWrap{
-  display:flex;gap:10px;align-items:center;
-  padding:6px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;
+.btn.secondary{background:#334155}
+.btn.brand{background:var(--brand)}
+.btn.pill{
+  border:1px solid var(--line);background:#f8fafc;color:#0f172a;
 }
-.switch{
-  display:flex;gap:8px;align-items:center;font-size:13px;color:#334155;
-}
+.toggleWrap{display:flex;gap:10px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+.switch{display:flex;gap:8px;align-items:center;font-size:13px;color:#334155}
 .switch input{width:18px;height:18px}
 
 /* KPIs */
@@ -70,250 +71,207 @@ input,select{
   gap:12px;
 }
 .kpi{
-  background:#fff;padding:15px;border-radius:14px;
+  background:var(--card);padding:15px;border-radius:14px;
   box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
-.kpi h4{margin:0;color:#64748b;font-size:13px}
+.kpiHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kpiHeadLeft{display:flex;align-items:center;gap:8px;min-width:0}
+.kpiHeadLeft h4{margin:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi b{font-size:22px}
-.kpi .delta{
-  margin-top:6px;
-  font-size:12px;
-  color:#64748b;
-  display:flex;gap:6px;align-items:center;flex-wrap:wrap;
-}
-.deltaPill{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:3px 8px;border-radius:999px;
-  border:1px solid #e2e8f0;background:#f8fafc;
-  font-weight:800;font-size:12px;color:#0f172a;
-}
-.deltaUp{color:#b91c1c}
-.deltaDown{color:#047857}
-.deltaNa{color:#64748b}
 
-/* RANKS */
-.grid{
-  margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:15px;
+.kpiInfo{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:18px;height:18px;border-radius:999px;
+  background:var(--ink);color:#fff;font-size:12px;font-weight:900;
+  cursor:help;position:relative;user-select:none;flex:0 0 auto;
 }
-.panel{
-  background:#fff;padding:14px;border-radius:14px;
-  box-shadow:0 2px 8px rgba(0,0,0,.08);
+.kpiInfo::after{
+  content:attr(data-tip);
+  position:absolute;left:50%;top:calc(100% + 10px);
+  transform:translateX(-50%);
+  width:min(300px,78vw);
+  background:#111827;color:#fff;
+  padding:10px 10px;border-radius:12px;
+  box-shadow:0 18px 40px rgba(0,0,0,.28);
+  font-size:12px;line-height:1.35;
+  opacity:0;pointer-events:none;transition:.18s ease;z-index:999;
 }
+.kpiInfo::before{
+  content:'';position:absolute;left:50%;top:calc(100% + 3px);
+  transform:translateX(-50%);
+  border:7px solid transparent;border-bottom-color:#111827;
+  opacity:0;transition:.18s ease;z-index:999;
+}
+.kpiInfo:hover::after,.kpiInfo:hover::before{opacity:1}
+
+.delta{margin-top:6px;font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.deltaPill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;font-weight:900;font-size:12px;color:var(--ink)}
+.deltaUp{color:var(--bad)}
+.deltaDown{color:var(--ok)}
+.deltaNa{color:var(--muted)}
+.subKpi{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.35}
+.kpiPill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);font-weight:900;font-size:12px}
+.pillOk{background:#ecfdf5;color:var(--ok);border-color:#bbf7d0}
+.pillMid{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.pillBad{background:#fef2f2;color:var(--bad);border-color:#fecaca}
+
+/* PANELS */
+.grid2{margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.panel{background:var(--card);padding:14px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .panel h3{margin:0;font-size:16px}
-.rankTopRow{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-  margin-bottom:8px;
-}
-.viewAllBtn{
-  border:none;border-radius:10px;
-  padding:9px 10px;
-  background:#0f172a;color:#fff;
-  font-weight:800;cursor:pointer;
-  font-size:12px;
-  white-space:nowrap;
-}
-.rankRow{display:grid;grid-template-columns:1fr;gap:12px;}
-.chartBox{
-  width:100%;
-  height:250px;
-  border-radius:14px;
-  background:#fff;
-  padding:10px;
-}
-.chartBox canvas{width:100% !important;height:100% !important;}
-.namesOnly{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;}
-.chip{
-  padding:6px 10px;border-radius:999px;
-  border:1px solid #e2e8f0;background:#f8fafc;
-  font-size:12px;color:#334155;
-}
+.panelHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.panelTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.chartBox{width:100%;height:250px;border-radius:14px;background:var(--card);padding:10px}
+.chartBox canvas{width:100% !important;height:100% !important}
+
+.namesOnly{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
+.chip{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;font-size:12px;color:#334155}
 
 /* CARDS */
-.products{
-  margin-top:20px;display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
-  gap:16px;
-}
+.products{margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
 .card{
-  background:#fff;border-radius:16px;padding:12px;
+  background:var(--card);border-radius:16px;padding:12px;
   box-shadow:0 4px 12px rgba(0,0,0,.1);
+  position:relative;overflow:hidden;
+}
+.priorityStripe{
+  position:absolute;left:0;top:0;bottom:0;width:7px;
+  background:#cbd5e1;
 }
 .thumb{
   width:100%;height:190px;border-radius:12px;margin-bottom:8px;
-  background:#f8fafc;display:flex;align-items:center;justify-content:center;
-  overflow:hidden;
+  background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;
 }
-.card img{
-  width:100%;height:190px;object-fit:contain;background:#f8fafc;border-radius:12px;
-}
+.card img{width:100%;height:190px;object-fit:contain;background:#f8fafc;border-radius:12px}
 .noimgBox{
-  width:100%;height:190px;border-radius:12px;
-  background:#f1f5f9;color:#64748b;font-weight:700;
+  width:100%;height:190px;border-radius:12px;background:#f1f5f9;color:#64748b;font-weight:900;
   display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;
 }
 .meta{margin-top:6px;color:#334155;font-size:13px;line-height:1.35}
-.small{color:#64748b;font-size:12px}
-.badge-critico{color:#b91c1c;font-weight:800}
-.badge-atencao{color:#d97706;font-weight:800}
-.badge-ok{color:#047857;font-weight:800}
-.badge-sobra{color:#2563eb;font-weight:800}
+.small{color:var(--muted);font-size:12px}
+.badge-critico{color:var(--bad);font-weight:900}
+.badge-atencao{color:var(--warn);font-weight:900}
+.badge-ok{color:var(--ok);font-weight:900}
+.badge-sobra{color:var(--info);font-weight:900}
 
-/* Categoria tag bonita */
+/* Categoria tag */
 .catTag{
-  display:inline-block;
-  padding:4px 10px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:800;
-  margin:6px 0 6px 0;
-  border:1px solid rgba(0,0,0,.06);
+  display:inline-block;padding:4px 10px;border-radius:999px;
+  font-size:12px;font-weight:900;margin:6px 0 6px 0;border:1px solid rgba(0,0,0,.06);
 }
 
-/* TAMANHO tag bonita */
+/* Tamanho tag */
 .sizeTag{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:4px 10px;
-  border-radius:999px;
-  font-size:12px;
-  font-weight:900;
-  margin-left:6px;
-  background:#111827;
-  color:#fff;
-  border:1px solid rgba(0,0,0,.06);
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:900;
+  margin-left:6px;background:#111827;color:#fff;border:1px solid rgba(0,0,0,.06);
 }
-.sizeTag small{font-weight:800;opacity:.8;font-size:11px}
+.sizeTag small{font-weight:900;opacity:.8;font-size:11px}
 
-/* TOAST */
+/* Impact bar */
+.impactWrap{margin-top:8px}
+.impactTop{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.impactBar{
+  width:100%;height:10px;border-radius:999px;background:#eef2f7;border:1px solid var(--line);
+  overflow:hidden;margin-top:6px;
+}
+.impactFill{height:100%;width:0%}
+
+/* RFID */
+.rfidLine{margin-top:8px;font-size:12px;color:#475569;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rfidBadge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;
+  font-weight:900;
+}
+.rfidOk{background:#ecfdf5;color:var(--ok);border-color:#bbf7d0}
+.rfidMid{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.rfidBad{background:#fef2f2;color:var(--bad);border-color:#fecaca}
+.diagBadge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 8px;border-radius:999px;border:1px solid var(--line);
+  font-weight:900;
+}
+.diagOk{background:#ecfdf5;color:var(--ok);border-color:#bbf7d0}
+.diagBad{background:#fef2f2;color:var(--bad);border-color:#fecaca}
+
+/* Toast */
 .toast{
-  position:fixed;top:20px;right:20px;
-  background:#0f172a;color:#fff;padding:14px 18px;border-radius:12px;
-  box-shadow:0 4px 12px rgba(0,0,0,.3);
-  opacity:0;transform:translateY(-20px);transition:.3s;
-  z-index:120;
+  position:fixed;top:20px;right:20px;background:var(--ink);color:#fff;padding:14px 18px;border-radius:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,.3);opacity:0;transform:translateY(-20px);transition:.3s;z-index:120;
 }
 .toast.show{opacity:1;transform:translateY(0)}
 
-/* LOADING MODAL (center + blur) */
+/* Loading */
 .loadingOverlay{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;
-  background:rgba(0,0,0,.35);backdrop-filter:blur(6px);
-  z-index:200;
+  background:rgba(0,0,0,.35);backdrop-filter:blur(6px);z-index:200;
 }
 .loadingCard{
-  background:#111827;color:#fff;border-radius:16px;padding:22px 18px;
-  width:min(420px,92vw);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);
+  background:#111827;color:#fff;border-radius:16px;padding:22px 18px;width:min(420px,92vw);
+  text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);
 }
 .spinner{
   width:28px;height:28px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.25);
-  border-top-color:#fff;display:inline-block;
+  border:3px solid rgba(255,255,255,.25);border-top-color:#fff;display:inline-block;
   animation:spin .9s linear infinite;margin-bottom:10px;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* ABOUT OVERLAY */
-.aboutOverlay{
-  position:fixed;inset:0;
-  background:rgba(0,0,0,.45);
-  backdrop-filter:blur(6px);
-  display:none;align-items:center;justify-content:center;
-  z-index:300;
+/* Modal lista completa */
+.modalOverlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);
+  backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:400;
 }
-.aboutCard{
-  width:min(820px,94vw);
-  max-height:86vh;overflow:auto;
-  background:#fff;border-radius:18px;
-  box-shadow:0 24px 70px rgba(0,0,0,.35);
-  padding:18px;
+.modalCard{
+  width:min(980px,94vw);max-height:86vh;overflow:auto;background:var(--card);border-radius:18px;
+  box-shadow:0 24px 70px rgba(0,0,0,.35);padding:16px;
 }
-.aboutHeader{
+.modalHeader{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;
+  border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;
 }
-.aboutHeader h2{margin:0;font-size:18px}
-.closeBtn{
-  border:none;border-radius:10px;
-  background:#0f172a;color:#fff;
-  padding:10px 12px;cursor:pointer;font-weight:900;
-}
-.aboutBody{color:#334155;line-height:1.55;font-size:14px}
-.aboutBody h3{margin:14px 0 6px 0}
-.aboutBody ul{margin:8px 0 0 18px}
+.modalHeader h2{margin:0;font-size:16px}
+.modalTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.modalTools input{padding:9px 10px;border-radius:10px;border:1px solid #cbd5e1;min-width:220px}
+.table{width:100%;border-collapse:separate;border-spacing:0}
+.table th,.table td{padding:10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+.table th{text-align:left;position:sticky;top:0;background:var(--card);z-index:2}
+.pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#f1f5f9;border:1px solid var(--line);font-size:12px;color:#334155}
 
-/* LISTA COMPLETA (modal) */
-.listOverlay{
-  position:fixed;inset:0;
-  background:rgba(0,0,0,.45);
-  backdrop-filter:blur(6px);
-  display:none;align-items:center;justify-content:center;
-  z-index:400;
-}
-.listCard{
-  width:min(920px,94vw);
-  max-height:86vh;overflow:auto;
-  background:#fff;border-radius:18px;
-  box-shadow:0 24px 70px rgba(0,0,0,.35);
-  padding:16px;
-}
-.listHeader{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;
-}
-.listHeader h2{margin:0;font-size:16px}
-.listTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-.listTools input{
-  padding:9px 10px;border-radius:10px;border:1px solid #cbd5e1;min-width:220px;
-}
-.listTable{width:100%;border-collapse:separate;border-spacing:0;}
-.listTable th,.listTable td{
-  padding:10px;border-bottom:1px solid #e2e8f0;
-  font-size:13px;vertical-align:top;
-}
-.listTable th{ text-align:left; position:sticky;top:0;background:#fff;z-index:2; }
-.pill{
-  display:inline-block;padding:3px 8px;border-radius:999px;
-  background:#f1f5f9;border:1px solid #e2e8f0;
-  font-size:12px;color:#334155;
-}
-
-@media (max-width: 860px){ .grid{grid-template-columns:1fr} }
+/* Responsivo */
+@media (max-width: 860px){ .grid2{grid-template-columns:1fr} }
 </style>
 </head>
 
 <body>
 
-<!-- TOP BAR -->
 <div class="topbar">
   <div class="menu-btn" id="menuBtn">☰</div>
   <div class="title">Inventário Pro</div>
 </div>
 
-<!-- OVERLAY MENU -->
 <div class="overlay" id="overlay"></div>
 
-<!-- SIDEBAR -->
 <div class="sidebar" id="sidebar">
   <h2>Menu</h2>
 
-  <button id="btnUploadAtual">Upload CSV (Atual)</button>
-  <button class="secondary" id="btnUploadBase">Upload CSV (Base / Comparação)</button>
+  <button id="btnUploadAtual">Importar</button>
+  <button class="secondary" id="btnUploadBase">Importar Base</button>
 
   <button class="secondary" id="btnExportCSV">Exportar CSV</button>
-  <button class="secondary" id="btnSobre">Sobre o projeto</button>
+
   <button class="danger" id="btnLimparMem">Limpar dados salvos</button>
 
   <div class="hint">
-    • Atualizado: <b>V1</b> 19/02/2025 <b></b><br>
-    
+    • Atualizado 25/02/2025<br>
+   
   </div>
 </div>
 
-<!-- TOAST -->
 <div class="toast" id="toast">OK</div>
 
-<!-- LOADING MODAL -->
 <div class="loadingOverlay" id="loadingOverlay">
   <div class="loadingCard">
     <div class="spinner"></div>
@@ -322,41 +280,22 @@ input,select{
   </div>
 </div>
 
-<!-- ABOUT OVERLAY -->
-<div class="aboutOverlay" id="aboutOverlay">
-  <div class="aboutCard" role="dialog" aria-modal="true">
-    <div class="aboutHeader">
-      <h2>Sobre o projeto</h2>
-      <button class="closeBtn" id="btnCloseAbout">Fechar</button>
-    </div>
-    <div class="aboutBody">
-      <p><b>Inventário Pro</b> é um dashboard para inventário, com foco em faltas (QTD DIVERGENTE &lt; 0), sobras e rankings por Marca/Categoria.</p>
-      <h3>Comparação entre CSVs</h3>
-      <ul>
-        <li>Você pode carregar um CSV <b>Base</b> e um CSV <b>Atual</b>.</li>
-        <li>Os KPIs mostram a <b>variação (%)</b> do Atual vs Base.</li>
-        <li>Os dados ficam salvos no <b>localStorage</b> (neste navegador/PC).</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- LISTA COMPLETA MODAL -->
-<div class="listOverlay" id="listOverlay">
-  <div class="listCard" role="dialog" aria-modal="true">
-    <div class="listHeader">
+<!-- Modal lista completa -->
+<div class="modalOverlay" id="listOverlay">
+  <div class="modalCard" role="dialog" aria-modal="true">
+    <div class="modalHeader">
       <h2 id="listTitle">Lista completa</h2>
-      <div class="listTools">
+      <div class="modalTools">
         <input type="text" id="listSearch" placeholder="Buscar na lista (ex: Nike, Futebol...)">
-        <button class="closeBtn" id="btnCloseList">Fechar</button>
+        <button class="btn" id="btnCloseList">Fechar</button>
       </div>
     </div>
-    <table class="listTable">
+    <table class="table">
       <thead>
         <tr>
-          <th style="width:38%">Item</th>
-          <th style="width:22%">Grupo</th>
-          <th style="width:20%">Perda total</th>
+          <th style="width:40%">Item</th>
+          <th style="width:18%">Tipo</th>
+          <th style="width:22%">Falta total</th>
           <th style="width:20%">% do total</th>
         </tr>
       </thead>
@@ -365,23 +304,31 @@ input,select{
   </div>
 </div>
 
-<!-- MAIN -->
 <div class="main">
 
   <div class="controls">
-    <!-- inputs escondidos -->
-    <input type="file" id="csvAtual" accept=".csv" hidden>
-    <input type="file" id="csvBase" accept=".csv" hidden>
+    <input type="file" id="fileAtual" accept=".csv,.xlsx" hidden>
+    <input type="file" id="fileBase"  accept=".csv,.xlsx" hidden>
 
-    <input type="text" id="busca" placeholder="Busca" style="min-width:240px;flex:1">
+    <button class="btn brand" id="btnCriticos">🔥 Somente críticos: OFF</button>
+    <button class="btn pill" id="btnAutoScroll">↕ Auto-scroll: OFF</button>
+
+    <input type="text" id="busca" placeholder="Busca global (SKU, GTIN, produto, marca)" style="min-width:240px;flex:1">
 
     <select id="filtroCategoria">
       <option value="">Todas categorias</option>
     </select>
 
     <select id="ordem">
-      <option value="desc">Maior perda → Menor</option>
-      <option value="asc">Menor perda → Maior</option>
+      <option value="desc">Maior falta → Menor</option>
+      <option value="asc">Menor falta → Maior</option>
+    </select>
+
+    <select id="filtroDiag" title="Filtro de diagnóstico">
+      <option value="all">Diagnóstico: Todos</option>
+      <option value="falha">Diagnóstico: Falha de leitura</option>
+      <option value="processo">Diagnóstico: Processo/Sistema</option>
+      <option value="ok">Diagnóstico: OK</option>
     </select>
 
     <div class="toggleWrap">
@@ -401,57 +348,143 @@ input,select{
   </div>
 
   <div class="kpis">
+
     <div class="kpi">
-      <h4>Estoque Total</h4>
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Estoque Total</h4>
+          <span class="kpiInfo" data-tip="Soma da QTD ESPERADA (estoque do sistema).">❕</span>
+        </div>
+      </div>
       <b id="kEsperada">0</b>
       <div class="delta" id="dEsperada"></div>
     </div>
 
     <div class="kpi">
-      <h4>Quantidade Coletada</h4>
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Quantidade Coletada</h4>
+          <span class="kpiInfo" data-tip="Soma da QTD CONTADA (contagem física).">❕</span>
+        </div>
+      </div>
       <b id="kContada">0</b>
       <div class="delta" id="dContada"></div>
     </div>
 
     <div class="kpi">
-      <h4>Divergência Total</h4>
-      <b id="kDivergencia">0</b>
-      <div class="delta" id="dDivergencia"></div>
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Falta Total</h4>
+          <span class="kpiInfo" data-tip="Soma das divergências negativas (faltas) em módulo.">❕</span>
+        </div>
+      </div>
+      <b id="kFaltaTotal">0</b>
+      <div class="delta" id="dFaltaTotal"></div>
     </div>
 
     <div class="kpi">
-      <h4>Sobra Total</h4>
-      <b id="kSobra">0</b>
-      <div class="delta" id="dSobra"></div>
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Coleta RFID</h4>
+          <span class="kpiInfo" data-tip="Σ min(Escaneada, Esperada) / Σ Esperada × 100. (Não inflar).">❕</span>
+        </div>
+      </div>
+      <b id="kColetaRFID">0%</b>
+      <div class="subKpi" id="kColetaRFIDSub"></div>
+      <div class="delta" id="dColetaRFID"></div>
     </div>
 
     <div class="kpi">
-      <h4>SKUs com Divergência</h4>
-      <b id="kSkusDiv">0</b>
-      <div class="delta" id="dSkusDiv"></div>
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>RFID (Acuracidade)</h4>
+          <span class="kpiInfo" data-tip="Σ min(Esc, Esp) / Σ max(Esc, Esp) × 100. Quanto mais perto de 100%, mais bate.">❕</span>
+        </div>
+      </div>
+      <b id="kAccRFID">0%</b>
+      <div class="subKpi" id="kAccRFIDSub"></div>
+      <div class="delta" id="dAccRFID"></div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Diagnóstico Crítico (SKUs)</h4>
+          <span class="kpiInfo" data-tip="Crítico = Falha de leitura + Processo/Sistema. Falha: Esp>0 e Esc=0. Processo: Esc>0 e ainda falta.">❕</span>
+        </div>
+      </div>
+      <b id="kDiagCrit">0</b>
+      <div class="subKpi" id="kDiagCritSub"></div>
+      <div class="delta" id="dDiagCrit"></div>
+    </div>
+
+    <div class="kpi">
+      <div class="kpiHead">
+        <div class="kpiHeadLeft">
+          <h4>Tendência (vs Base)</h4>
+          <span class="kpiInfo" data-tip="Setas indicam se está melhorando/piorando comparado com a Base. Falta menor é melhor.">❕</span>
+        </div>
+      </div>
+      <b id="kTrend">—</b>
+      <div class="subKpi" id="kTrendSub"></div>
+      <div class="delta" id="dTrend"></div>
+    </div>
+
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <div class="panelHeader">
+        <h3>Ranking por Marca (Top 5)</h3>
+        <div class="panelTools">
+          <button class="btn secondary" id="btnListaMarca">Ver lista completa</button>
+        </div>
+      </div>
+      <div class="chartBox"><canvas id="rankMarca"></canvas></div>
+      <div class="namesOnly" id="namesMarca"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panelHeader">
+        <h3>Ranking por Categoria (Top 5)</h3>
+        <div class="panelTools">
+          <button class="btn secondary" id="btnListaCategoria">Ver lista completa</button>
+        </div>
+      </div>
+      <div class="chartBox"><canvas id="rankCategoria"></canvas></div>
+      <div class="namesOnly" id="namesCategoria"></div>
     </div>
   </div>
 
-  <div class="grid">
+  <div class="grid2">
     <div class="panel">
-      <div class="rankTopRow">
-        <h3>Ranking por Marca (Top 5)</h3>
-        <button class="viewAllBtn" id="btnListaMarca">Ver lista completa</button>
+      <div class="panelHeader">
+        <h3>Pareto das Faltas (SKU)</h3>
+        <div class="panelTools">
+          <span class="pill" id="paretoHint">—</span>
+        </div>
       </div>
-      <div class="rankRow">
-        <div class="chartBox"><canvas id="rankMarca"></canvas></div>
-        <div class="namesOnly" id="namesMarca"></div>
-      </div>
+      <div class="chartBox"><canvas id="paretoChart"></canvas></div>
+      <div class="subKpi" id="paretoSub"></div>
     </div>
 
     <div class="panel">
-      <div class="rankTopRow">
-        <h3>Ranking por Categoria (Top 5)</h3>
-        <button class="viewAllBtn" id="btnListaCategoria">Ver lista completa</button>
+      <div class="panelHeader">
+        <h3>Simulador de melhoria</h3>
+        <div class="panelTools">
+          <select id="simN">
+            <option value="5">Top 5</option>
+            <option value="10" selected>Top 10</option>
+            <option value="20">Top 20</option>
+            <option value="50">Top 50</option>
+          </select>
+          <button class="btn brand" id="btnSim">Calcular</button>
+          <button class="btn pill" id="btnCopySim">Copiar</button>
+        </div>
       </div>
-      <div class="rankRow">
-        <div class="chartBox"><canvas id="rankCategoria"></canvas></div>
-        <div class="namesOnly" id="namesCategoria"></div>
+      <div class="subKpi" id="simOut" style="font-size:14px;color:#334155;line-height:1.55">
+        Se eu resolver os Top N SKUs com falta, quanto a falta total cai?<br>
+        E como isso impacta a Coleta RFID / Acuracidade?
       </div>
     </div>
   </div>
@@ -462,33 +495,31 @@ input,select{
 
 <script>
 /* ==========================
-   ESTADO + LOCALSTORAGE
+   ESTADO + LOCALSTORAGE (persistente)
 ========================== */
 let dadosAtual = [];
 let dadosBase = [];
 
 let chartMarca = null;
 let chartCategoria = null;
+let chartPareto = null;
 
 const imgStatus = new Map();
 
-// ranking completo
 let fullRankMarca = [];
 let fullRankCategoria = [];
 
-const LS_KEY_ATUAL = 'inventario_pro_csv_atual_v1';
-const LS_KEY_BASE  = 'inventario_pro_csv_base_v1';
-const LS_KEY_META  = 'inventario_pro_meta_v1';
+let onlyCriticos = false;
+let autoScrollOn = false;
+let autoScrollTimer = null;
+
+const LS_KEY_ATUAL = 'inventario_pro_atual_v7';
+const LS_KEY_BASE  = 'inventario_pro_base_v7';
 
 function saveToLocal(){
   try{
-    localStorage.setItem(LS_KEY_ATUAL, JSON.stringify(dadosAtual));
-    localStorage.setItem(LS_KEY_BASE, JSON.stringify(dadosBase));
-    localStorage.setItem(LS_KEY_META, JSON.stringify({
-      savedAt: new Date().toISOString(),
-      atualCount: dadosAtual.length,
-      baseCount: dadosBase.length
-    }));
+    localStorage.setItem(LS_KEY_ATUAL, JSON.stringify(dadosAtual || []));
+    localStorage.setItem(LS_KEY_BASE,  JSON.stringify(dadosBase  || []));
   }catch(e){
     console.warn('localStorage cheio/bloqueado', e);
   }
@@ -499,6 +530,8 @@ function loadFromLocal(){
     const b = localStorage.getItem(LS_KEY_BASE);
     dadosAtual = a ? JSON.parse(a) : [];
     dadosBase  = b ? JSON.parse(b) : [];
+    if(!Array.isArray(dadosAtual)) dadosAtual = [];
+    if(!Array.isArray(dadosBase)) dadosBase = [];
   }catch(e){
     dadosAtual = [];
     dadosBase = [];
@@ -507,11 +540,13 @@ function loadFromLocal(){
 function clearLocal(){
   localStorage.removeItem(LS_KEY_ATUAL);
   localStorage.removeItem(LS_KEY_BASE);
-  localStorage.removeItem(LS_KEY_META);
 }
 
+/* Salva também ao fechar/atualizar (garantia) */
+window.addEventListener('beforeunload', ()=>{ saveToLocal(); });
+
 /* ==========================
-   MENU / UI
+   MENU
 ========================== */
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('overlay');
@@ -532,7 +567,7 @@ function showToast(msg){
   toastTimer = setTimeout(()=>toast.classList.remove('show'), 2600);
 }
 
-/* LOADING MODAL + DELAY */
+/* LOADING */
 const loadingOverlay = document.getElementById('loadingOverlay');
 const loadingText = document.getElementById('loadingText');
 const loadingSub = document.getElementById('loadingSub');
@@ -544,33 +579,56 @@ function showLoading(title, sub){
 function hideLoading(){ loadingOverlay.style.display = 'none'; }
 function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
 
-/* ABOUT OVERLAY */
-const aboutOverlay = document.getElementById('aboutOverlay');
-document.getElementById('btnSobre').addEventListener('click', ()=>{
-  if(sidebar.classList.contains('active')) toggleMenu();
-  aboutOverlay.style.display = 'flex';
+/* ==========================
+   MODOS (Críticos / Auto-scroll)
+========================== */
+const btnCriticos = document.getElementById('btnCriticos');
+btnCriticos.addEventListener('click', ()=>{
+  onlyCriticos = !onlyCriticos;
+  btnCriticos.textContent = `🔥 Somente críticos: ${onlyCriticos ? 'ON' : 'OFF'}`;
+  renderFiltrado();
 });
-document.getElementById('btnCloseAbout').addEventListener('click', ()=>{ aboutOverlay.style.display = 'none'; });
-aboutOverlay.addEventListener('click', (e)=>{ if(e.target === aboutOverlay) aboutOverlay.style.display = 'none'; });
 
-/* LIST MODAL */
+const btnAutoScroll = document.getElementById('btnAutoScroll');
+btnAutoScroll.addEventListener('click', ()=>{
+  autoScrollOn = !autoScrollOn;
+  btnAutoScroll.textContent = `↕ Auto-scroll: ${autoScrollOn ? 'ON' : 'OFF'}`;
+  if(autoScrollOn) startAutoScroll();
+  else stopAutoScroll();
+});
+function startAutoScroll(){
+  stopAutoScroll();
+  const scroller = document.querySelector('.main');
+  autoScrollTimer = setInterval(()=>{
+    if(!autoScrollOn) return;
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    const next = scroller.scrollTop + 140;
+    scroller.scrollTop = next >= max ? 0 : next;
+  }, 1200);
+}
+function stopAutoScroll(){
+  if(autoScrollTimer) clearInterval(autoScrollTimer);
+  autoScrollTimer = null;
+}
+
+/* ==========================
+   MODAL LISTA COMPLETA
+========================== */
 const listOverlay = document.getElementById('listOverlay');
 const listTitle = document.getElementById('listTitle');
 const listBody = document.getElementById('listBody');
 const listSearch = document.getElementById('listSearch');
-
 document.getElementById('btnCloseList').addEventListener('click', closeListModal);
 listOverlay.addEventListener('click', (e)=>{ if(e.target === listOverlay) closeListModal(); });
 
 document.getElementById('btnListaMarca').addEventListener('click', ()=>{
-  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
+  if(!dadosAtual.length) return showToast('Importe o Atual primeiro');
   openListModal('MARCA');
 });
 document.getElementById('btnListaCategoria').addEventListener('click', ()=>{
-  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
+  if(!dadosAtual.length) return showToast('Importe o Atual primeiro');
   openListModal('CATEGORIA');
 });
-
 let currentListMode = 'MARCA';
 listSearch.addEventListener('input', ()=> renderFullList(currentListMode, listSearch.value));
 
@@ -578,21 +636,20 @@ function openListModal(mode){
   currentListMode = mode;
   listSearch.value = '';
   listTitle.textContent = mode === 'MARCA'
-    ? 'Lista completa — Perdas por Marca'
-    : 'Lista completa — Perdas por Categoria';
+    ? 'Lista completa — Faltas por Marca'
+    : 'Lista completa — Faltas por Categoria';
   renderFullList(mode, '');
   listOverlay.style.display = 'flex';
 }
 function closeListModal(){ listOverlay.style.display = 'none'; }
 
 /* ==========================
-   INPUTS CSV (BASE / ATUAL)
+   UPLOAD
 ========================== */
-const csvAtualInput = document.getElementById('csvAtual');
-const csvBaseInput  = document.getElementById('csvBase');
-
-document.getElementById('btnUploadAtual').addEventListener('click', ()=>csvAtualInput.click());
-document.getElementById('btnUploadBase').addEventListener('click', ()=>csvBaseInput.click());
+const fileAtualInput = document.getElementById('fileAtual');
+const fileBaseInput  = document.getElementById('fileBase');
+document.getElementById('btnUploadAtual').addEventListener('click', ()=>fileAtualInput.click());
+document.getElementById('btnUploadBase').addEventListener('click', ()=>fileBaseInput.click());
 
 document.getElementById('btnLimparMem').addEventListener('click', ()=>{
   clearLocal();
@@ -603,65 +660,61 @@ document.getElementById('btnLimparMem').addEventListener('click', ()=>{
   showToast('Dados salvos removidos ✅');
 });
 
-csvBaseInput.addEventListener('change', async ()=>{
-  const f = csvBaseInput.files[0];
+fileAtualInput.addEventListener('change', async ()=>{
+  const f = fileAtualInput.files[0];
   if(!f) return;
   if(sidebar.classList.contains('active')) toggleMenu();
 
   const minDelayMs = 650;
   const start = performance.now();
-  showLoading('Importando CSV Base...', 'Este CSV será usado para comparação');
+  showLoading('Importando (Atual)...', 'Lendo CSV/XLSX e processando');
 
-  const r = new FileReader();
-  r.onload = async (e)=>{
-    try{
-      dadosBase = parseCSV(e.target.result);
-      const elapsed = performance.now() - start;
-      if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
+  try{
+    dadosAtual = await parseFileCSVorXLSX(f);
+    imgStatus.clear();
 
-      saveToLocal();
-      hideLoading();
-      showToast('CSV Base carregado ✅');
-      // se já existe Atual, recalcula tudo
-      if(dadosAtual.length) init();
-    }catch(err){
-      console.error(err);
-      hideLoading();
-      showToast('Falha ao ler o CSV Base ❌');
-    }
-  };
-  r.readAsText(f,'UTF-8');
+    const elapsed = performance.now() - start;
+    if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
+
+    saveToLocal();
+    init();
+    hideLoading();
+    showToast('Atual carregado ✅');
+  }catch(err){
+    console.error(err);
+    hideLoading();
+    showToast('Falha ao ler o Atual ❌');
+  }finally{
+    fileAtualInput.value = '';
+  }
 });
 
-csvAtualInput.addEventListener('change', async ()=>{
-  const f = csvAtualInput.files[0];
+fileBaseInput.addEventListener('change', async ()=>{
+  const f = fileBaseInput.files[0];
   if(!f) return;
   if(sidebar.classList.contains('active')) toggleMenu();
 
   const minDelayMs = 650;
   const start = performance.now();
-  showLoading('Importando CSV Atual...', 'Lendo e processando os dados');
+  showLoading('Importando (Base)...', 'Lendo CSV/XLSX para comparação');
 
-  const r = new FileReader();
-  r.onload = async (e)=>{
-    try{
-      dadosAtual = parseCSV(e.target.result);
-      imgStatus.clear();
+  try{
+    dadosBase = await parseFileCSVorXLSX(f);
 
-      const elapsed = performance.now() - start;
-      if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
+    const elapsed = performance.now() - start;
+    if(elapsed < minDelayMs) await sleep(minDelayMs - elapsed);
 
-      saveToLocal();
-      init();
-      hideLoading();
-      showToast('CSV Atual carregado ✅');
-    }catch(err){
-      console.error(err);
-      hideLoading();
-      showToast('Falha ao ler o CSV Atual ❌');
-    }
-  };
-  r.readAsText(f,'UTF-8');
+    saveToLocal();
+    hideLoading();
+    showToast('Base carregada ✅');
+    if(dadosAtual.length) init();
+  }catch(err){
+    console.error(err);
+    hideLoading();
+    showToast('Falha ao ler a Base ❌');
+  }finally{
+    fileBaseInput.value = '';
+  }
 });
 
 /* ==========================
@@ -670,37 +723,131 @@ csvAtualInput.addEventListener('change', async ()=>{
 document.getElementById('busca').addEventListener('input', renderFiltrado);
 document.getElementById('filtroCategoria').addEventListener('change', renderFiltrado);
 document.getElementById('ordem').addEventListener('change', renderFiltrado);
+document.getElementById('filtroDiag').addEventListener('change', renderFiltrado);
 document.querySelectorAll('input[name="imgMode"]').forEach(r=>r.addEventListener('change', renderFiltrado));
 
 /* ==========================
-   CSV PARSER
+   PARSERS CSV/XLSX
 ========================== */
+function normalizeHeader(h){
+  return String(h ?? '')
+    .trim()
+    .toUpperCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[_\-]+/g,' ')
+    .replace(/\s+/g,' ')
+    .replace(/[^\w\s.]/g,'');
+}
+const FIELD_ALIASES = {
+  'LOCAL': ['LOCAL','LOJA','COD LOJA','CODIGO LOJA','ID LOJA','STORE'],
+  'SKU': ['SKU','COD SKU','CODIGO SKU','ITEM','ITEM ID'],
+  'NOME DO PRODUTO': ['NOME DO PRODUTO','PRODUTO','DESCRICAO','DESCRICAO DO PRODUTO','DESC PRODUTO','NOME'],
+  'MARCA': ['MARCA','BRAND','FABRICANTE'],
+  'MODELO': ['MODELO','MODEL','ESTILO','STYLE','LINHA'],
+  'TAMANHO': ['TAMANHO','SIZE','NUMERACAO','NUMERO','TAM'],
+  'GTIN': ['GTIN','EAN','COD BARRAS','CODIGO DE BARRAS','BARCODE'],
+  'NÍVEL 1': ['NIVEL 1','NIVEL1','CATEGORIA','DEPARTAMENTO','DEPTO','SETOR','FAMILIA'],
+  'QTD ESPERADA': ['QTD ESPERADA','QTDE ESPERADA','QUANTIDADE ESPERADA','ESPERADA','QTD ESP','SISTEMA','ON HAND','EXPECTED'],
+  'QTD CONTADA': ['QTD CONTADA','QTDE CONTADA','QUANTIDADE CONTADA','CONTADA','COLETADA','PHYSICAL','COUNTED'],
+  'QTD DIVERGENTE': ['QTD DIVERGENTE','QTDE DIVERGENTE','DIVERGENTE','DIVERGENCIA','DIFERENCA','DELTA','VARIACAO','AJUSTE'],
+  'QTD SOBRA': ['QTD SOBRA','QTDE SOBRA','SOBRA','EXCESSO','OVER'],
+  'QUANTIDADE ESCANEADA': ['QUANTIDADE ESCANEADA','QTD ESCANEADA','ESCANEADA','SCAN','SCANNED','RFID','LEITURA RFID','QTD RFID'],
+};
+const ALIAS_INDEX = (() => {
+  const idx = {};
+  for(const canon in FIELD_ALIASES){
+    for(const alias of FIELD_ALIASES[canon]) idx[normalizeHeader(alias)] = canon;
+    idx[normalizeHeader(canon)] = canon;
+  }
+  return idx;
+})();
+function canonizeHeaders(headers){
+  return headers.map(h=>{
+    const key = normalizeHeader(h);
+    return ALIAS_INDEX[key] || String(h).trim();
+  });
+}
 function detectSep(headerLine){
   if(headerLine.includes('\t')) return '\t';
   if(headerLine.includes(';')) return ';';
   if(headerLine.includes(',')) return ',';
   return ';';
 }
+function parseCSV(text){
+  const linhas = text.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim());
+  if(linhas.length < 2) return [];
+  const sep = detectSep(linhas[0]);
+
+  let headers = linhas[0].split(sep).map(h=>h.trim());
+  headers = canonizeHeaders(headers);
+
+  const out = [];
+  for(let i=1;i<linhas.length;i++){
+    const vals = linhas[i].split(sep);
+    const obj = {};
+    headers.forEach((h,j)=>obj[h]= (vals[j] ?? '').toString().trim());
+    out.push(obj);
+  }
+  return out;
+}
+function sheetToObjects(workbook){
+  const sheetName = workbook.SheetNames[0];
+  const ws = workbook.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  if(!rows || rows.length < 2) return [];
+
+  let headers = rows[0].map(h => String(h).trim());
+  headers = canonizeHeaders(headers);
+
+  const out = [];
+  for(let i=1;i<rows.length;i++){
+    const row = rows[i];
+    if(!row || row.every(v => String(v).trim() === '')) continue;
+    const obj = {};
+    headers.forEach((h, idx)=>{ obj[h] = (row[idx] ?? '').toString().trim(); });
+    out.push(obj);
+  }
+  return out;
+}
+function readFileAsText(file){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsText(file, 'UTF-8');
+  });
+}
+function readFileAsArrayBuffer(file){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsArrayBuffer(file);
+  });
+}
+async function parseFileCSVorXLSX(file){
+  const name = (file.name || '').toLowerCase();
+  if(name.endsWith('.csv')){
+    const txt = await readFileAsText(file);
+    return parseCSV(txt);
+  }
+  if(name.endsWith('.xlsx')){
+    const buf = await readFileAsArrayBuffer(file);
+    const wb = XLSX.read(buf, { type:'array' });
+    return sheetToObjects(wb);
+  }
+  throw new Error('Formato inválido. Use CSV ou XLSX.');
+}
+
+/* ==========================
+   HELPERS
+========================== */
 function toNum(x){
   if(x === null || x === undefined) return 0;
   const s = String(x).trim();
   if(!s) return 0;
   const n = Number(s.replace(/\s+/g,'').replace(',','.'));
   return Number.isFinite(n) ? n : 0;
-}
-function parseCSV(csv){
-  const linhas = csv.split('\n').map(l=>l.replace(/\r/g,'')).filter(l=>l.trim());
-  if(linhas.length < 2) return [];
-  const sep = detectSep(linhas[0]);
-  const headers = linhas[0].split(sep).map(h=>h.trim());
-  const out = [];
-  for(let i=1;i<linhas.length;i++){
-    const vals = linhas[i].split(sep);
-    const obj = {};
-    headers.forEach((h,j)=>obj[h]= (vals[j] ?? '').trim());
-    out.push(obj);
-  }
-  return out;
 }
 function escapeHtml(str){
   return String(str ?? '')
@@ -710,6 +857,7 @@ function escapeHtml(str){
     .replaceAll('"','&quot;')
     .replaceAll("'","&#039;");
 }
+function clamp(x,a,b){ return Math.max(a, Math.min(b, x)); }
 
 /* ==========================
    INIT
@@ -718,56 +866,86 @@ function init(){
   montarFiltros();
   montarKPIsComparacao();
   montarRankingsCompactos();
+  montarPareto();
   renderFiltrado();
+  saveToLocal(); // garante persistência também após render/init
 }
 
+/* Reset */
 function resetTela(){
-  // KPIs
-  ['kEsperada','kContada','kDivergencia','kSobra','kSkusDiv'].forEach(id=>{
-    document.getElementById(id).innerText = '0';
+  const idsText = ['kEsperada','kContada','kFaltaTotal','kColetaRFID','kAccRFID','kDiagCrit','kTrend'];
+  idsText.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerText = id.includes('RFID') ? '0%' : '0';
   });
-  ['dEsperada','dContada','dDivergencia','dSobra','dSkusDiv'].forEach(id=>{
-    document.getElementById(id).innerHTML = '';
+  ['dEsperada','dContada','dFaltaTotal','dColetaRFID','dAccRFID','dDiagCrit','dTrend'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = '';
   });
-
-  // filtros
+  document.getElementById('kColetaRFIDSub').innerHTML = '';
+  document.getElementById('kAccRFIDSub').innerHTML = '';
+  document.getElementById('kDiagCritSub').innerHTML = '';
+  document.getElementById('kTrendSub').innerHTML = '';
   document.getElementById('filtroCategoria').innerHTML = '<option value="">Todas categorias</option>';
   document.getElementById('produtos').innerHTML = '';
   document.getElementById('namesMarca').innerHTML = '';
   document.getElementById('namesCategoria').innerHTML = '';
-
+  document.getElementById('paretoHint').textContent = '—';
+  document.getElementById('paretoSub').innerHTML = '';
   if(chartMarca){ chartMarca.destroy(); chartMarca=null; }
   if(chartCategoria){ chartCategoria.destroy(); chartCategoria=null; }
+  if(chartPareto){ chartPareto.destroy(); chartPareto=null; }
 }
 
 /* ==========================
-   KPIs + % VARIAÇÃO (Atual vs Base)
+   KPIs + TENDÊNCIA
 ========================== */
 function calcKPIs(rows){
-  let esp=0, cont=0, div=0, sob=0;
-  let skusDiv = 0;
+  let esp=0, cont=0, faltaTotal=0;
+  let expRF=0, scanRF=0, sumMin=0, sumMax=0, sumCap=0;
+  let diagFalha=0, diagProc=0, diagOk=0;
+
   rows.forEach(i=>{
     const e = toNum(i['QTD ESPERADA']);
     const c = toNum(i['QTD CONTADA']);
     const d = toNum(i['QTD DIVERGENTE']);
-    const s = toNum(i['QTD SOBRA']);
-    esp += e; cont += c; sob += s;
-    if(d < 0) div += Math.abs(d);
-    if(d < 0) skusDiv += 1;
+
+    esp += e; cont += c;
+    if(d < 0) faltaTotal += Math.abs(d);
+
+    const exp = toNum(i['QTD ESPERADA']);
+    const scan = toNum(i['QUANTIDADE ESCANEADA']);
+
+    if(exp > 0 || scan > 0){
+      expRF += exp;
+      scanRF += scan;
+      sumMin += Math.min(exp, scan);
+      sumMax += Math.max(exp, scan);
+    }
+    if(exp > 0){
+      sumCap += Math.min(scan, exp);
+      if(scan <= 0) diagFalha++;
+      else if(d < 0) diagProc++;
+      else diagOk++;
+    }
   });
-  return { esp, cont, div, sob, skusDiv };
+
+  const coletaRFID = expRF > 0 ? (sumCap / expRF) * 100 : 0;         // capada
+  const accRF      = sumMax > 0 ? (sumMin / sumMax) * 100 : 0;        // acuracidade
+  const crit = diagFalha + diagProc;
+  const diagTotal = diagFalha + diagProc + diagOk;
+
+  return { esp, cont, faltaTotal, expRF, scanRF, coletaRFID, accRF, diagFalha, diagProc, diagOk, crit, diagTotal };
 }
 
 function pctVar(atual, base){
-  // se base = 0, não dá % real
   if(!Number.isFinite(base) || base === 0){
     if(atual === 0) return null;
     return Infinity;
   }
   return ((atual - base) / base) * 100;
 }
-
-function renderDelta(elId, atual, base){
+function renderDelta(elId, atual, base, invertBetter=false){
   const el = document.getElementById(elId);
   el.innerHTML = '';
 
@@ -775,7 +953,6 @@ function renderDelta(elId, atual, base){
     el.innerHTML = `<span class="deltaPill deltaNa">Sem base</span>`;
     return;
   }
-
   const v = pctVar(atual, base);
   if(v === null){
     el.innerHTML = `<span class="deltaPill deltaNa">0% (base 0)</span>`;
@@ -786,9 +963,24 @@ function renderDelta(elId, atual, base){
     return;
   }
 
+  const better = invertBetter ? (v < 0) : (v > 0);
+  const worse  = invertBetter ? (v > 0) : (v < 0);
+
   const sign = v > 0 ? '+' : '';
-  const cls = v > 0 ? 'deltaUp' : (v < 0 ? 'deltaDown' : 'deltaNa');
+  const cls = better ? 'deltaDown' : (worse ? 'deltaUp' : 'deltaNa');
+
   el.innerHTML = `<span class="deltaPill ${cls}">${sign}${v.toFixed(1)}%</span> <span>vs Base</span>`;
+}
+
+function semaforoPct(pct, ok, mid){
+  if(pct >= ok) return {cls:'pillOk', txt:'OK'};
+  if(pct >= mid) return {cls:'pillMid', txt:'Atenção'};
+  return {cls:'pillBad', txt:'Crítico'};
+}
+function rfidSemaforoClass(acc){
+  if(acc >= 97) return {cls:'pillOk',  txt:'OK'};
+  if(acc >= 92) return {cls:'pillMid', txt:'Atenção'};
+  return {cls:'pillBad', txt:'Crítico'};
 }
 
 function montarKPIsComparacao(){
@@ -797,19 +989,68 @@ function montarKPIsComparacao(){
 
   document.getElementById('kEsperada').innerText = Math.round(a.esp);
   document.getElementById('kContada').innerText = Math.round(a.cont);
-  document.getElementById('kDivergencia').innerText = Math.round(a.div);
-  document.getElementById('kSobra').innerText = Math.round(a.sob);
-  document.getElementById('kSkusDiv').innerText = Math.round(a.skusDiv);
+  document.getElementById('kFaltaTotal').innerText = Math.round(a.faltaTotal);
 
   renderDelta('dEsperada', a.esp, b.esp);
   renderDelta('dContada', a.cont, b.cont);
-  renderDelta('dDivergencia', a.div, b.div);
-  renderDelta('dSobra', a.sob, b.sob);
-  renderDelta('dSkusDiv', a.skusDiv, b.skusDiv);
+  renderDelta('dFaltaTotal', a.faltaTotal, b.faltaTotal, true);
+
+  const cap = a.coletaRFID || 0;
+  const semCap = semaforoPct(cap, 98, 95);
+  document.getElementById('kColetaRFID').innerText = `${cap.toFixed(1)}%`;
+  document.getElementById('kColetaRFIDSub').innerHTML = `<span class="kpiPill ${semCap.cls}">${semCap.txt}</span>`;
+  renderDelta('dColetaRFID', cap, b.coletaRFID || 0);
+
+  const acc = a.accRF || 0;
+  const semR = rfidSemaforoClass(acc);
+  document.getElementById('kAccRFID').innerText = `${acc.toFixed(1)}%`;
+  document.getElementById('kAccRFIDSub').innerHTML = `
+    <span class="kpiPill ${semR.cls}">${semR.txt}</span>
+    <br>Escaneada: <b>${Math.round(a.scanRF)}</b> • Esperada: <b>${Math.round(a.expRF)}</b>
+  `;
+  renderDelta('dAccRFID', acc, b.accRF || 0);
+
+  const totalDiag = a.diagTotal || 0;
+  const pctCrit = totalDiag > 0 ? (a.crit / totalDiag) * 100 : 0;
+  document.getElementById('kDiagCrit').innerText = `${a.crit}`;
+  document.getElementById('kDiagCritSub').innerHTML = `
+    <span class="kpiPill ${pctCrit <= 10 ? 'pillOk' : (pctCrit <= 20 ? 'pillMid' : 'pillBad')}">Críticos: ${pctCrit.toFixed(1)}%</span>
+    <br>Falha: <b>${a.diagFalha}</b> • Processo: <b>${a.diagProc}</b> • OK: <b>${a.diagOk}</b>
+  `;
+  renderDelta('dDiagCrit', a.crit, (b.diagFalha||0)+(b.diagProc||0), true);
+
+  montarTendencia(a, b);
+}
+
+function montarTendencia(a, b){
+  const el = document.getElementById('kTrend');
+  const sub = document.getElementById('kTrendSub');
+  const d = document.getElementById('dTrend');
+
+  if(!dadosBase.length){
+    el.textContent = '—';
+    sub.textContent = 'Importe uma Base para comparar';
+    d.innerHTML = `<span class="deltaPill deltaNa">Sem base</span>`;
+    return;
+  }
+
+  const vF = pctVar(a.faltaTotal, b.faltaTotal);
+  const vR = pctVar(a.accRF, b.accRF);
+
+  const melhorou = (vF !== null && vF < 0) && (vR !== null && vR > 0);
+  const piorou   = (vF !== null && vF > 0) && (vR !== null && vR < 0);
+
+  let icon = '→', txt='Estável';
+  if(melhorou){ icon='⬇'; txt='Melhorando'; }
+  else if(piorou){ icon='⬆'; txt='Piorando'; }
+
+  el.textContent = `${icon} ${txt}`;
+  sub.innerHTML = `Falta: <b>${(vF===null?'0.0':(vF===Infinity?'∞':vF.toFixed(1)))}%</b> • RFID: <b>${(vR===null?'0.0':(vR===Infinity?'∞':vR.toFixed(1)))}%</b>`;
+  d.innerHTML = `<span class="deltaPill ${melhorou?'deltaDown':(piorou?'deltaUp':'deltaNa')}">${txt}</span>`;
 }
 
 /* ==========================
-   FILTROS / RENDER CARDS
+   FILTROS / CARDS
 ========================== */
 function montarFiltros(){
   const filtroCategoria = document.getElementById('filtroCategoria');
@@ -828,18 +1069,20 @@ function classificar(div){
   if(div===0) return 'badge-ok';
   return 'badge-sobra';
 }
+function stripeColor(div, diagKey, accItem){
+  if(div <= -10) return 'var(--bad)';
+  if(diagKey === 'falha') return 'var(--bad)';
+  if(diagKey === 'processo') return 'var(--warn)';
+  if(accItem !== null && accItem < 92) return 'var(--warn)';
+  return 'var(--ok)';
+}
 function colorFromText(txt){
   let h = 0;
   const s = String(txt || '');
   for(let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
   const hue = h % 360;
-  return {
-    bg: `hsl(${hue} 85% 96%)`,
-    fg: `hsl(${hue} 45% 28%)`,
-    bd: `hsl(${hue} 60% 85%)`
-  };
+  return { bg:`hsl(${hue} 85% 96%)`, fg:`hsl(${hue} 45% 28%)`, bd:`hsl(${hue} 60% 85%)` };
 }
-
 function skuPrimeiros8(skuFull){
   const onlyNumbers = String(skuFull || '').replace(/\D/g,'');
   if(onlyNumbers.length < 8) return '';
@@ -853,9 +1096,7 @@ function categoriaFallback(categoriaLower){
   if(categoriaLower.includes('vest')) return imgVestuario;
   return imgPadrao;
 }
-function makeImgUrl(sku8){
-  return `https://imgcentauro-a.akamaihd.net/900x900/${sku8}.jpg`;
-}
+function makeImgUrl(sku8){ return `https://imgcentauro-a.akamaihd.net/900x900/${sku8}.jpg`; }
 function lojaExata(i){
   const raw = (i['LOCAL'] ?? '').toString().trim();
   if(!raw) return '';
@@ -865,7 +1106,6 @@ function lojaExata(i){
   return cleaned;
 }
 
-/* Lazy-load images */
 let io = null;
 function ensureObserver(){
   if(io) return;
@@ -883,6 +1123,21 @@ function ensureObserver(){
   }, { root: document.querySelector('.main'), rootMargin: '450px 0px', threshold: 0.01 });
 }
 
+function rfidBadgeClass(acc){
+  if(acc >= 97) return 'rfidOk';
+  if(acc >= 92) return 'rfidMid';
+  return 'rfidBad';
+}
+function diagFromItem(exp, scan, div){
+  if(exp <= 0) return {key:'na', txt:'Sem esperado', cls:'diagOk'};
+  if(scan <= 0) return {key:'falha', txt:'Falha de leitura', cls:'diagBad'};
+  if(div < 0) return {key:'processo', txt:'Processo/Sistema', cls:'diagBad'};
+  return {key:'ok', txt:'OK', cls:'diagOk'};
+}
+function isCritico(div, diagKey, accItem){
+  return (div <= -10) || (diagKey === 'falha') || (diagKey === 'processo') || (accItem !== null && accItem < 92);
+}
+
 function renderFiltrado(){
   if(!dadosAtual.length){
     document.getElementById('produtos').innerHTML = '';
@@ -895,14 +1150,34 @@ function renderFiltrado(){
   const cat = document.getElementById('filtroCategoria').value;
   const ord = document.getElementById('ordem').value;
   const imgMode = document.querySelector('input[name="imgMode"]:checked').value;
+  const diagFilter = document.getElementById('filtroDiag').value;
 
   if(busca) f = f.filter(i=>Object.values(i).join(' ').toLowerCase().includes(busca));
   if(cat) f = f.filter(i=>i['NÍVEL 1'] === cat);
 
-  // só faltantes
   f = f.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
 
-  // ordenação
+  if(diagFilter !== 'all'){
+    f = f.filter(i=>{
+      const exp = toNum(i['QTD ESPERADA']);
+      const scan = toNum(i['QUANTIDADE ESCANEADA']);
+      const div = toNum(i['QTD DIVERGENTE']);
+      const diag = diagFromItem(exp, scan, div);
+      return diag.key === diagFilter;
+    });
+  }
+
+  if(onlyCriticos){
+    f = f.filter(i=>{
+      const exp = toNum(i['QTD ESPERADA']);
+      const scan = toNum(i['QUANTIDADE ESCANEADA']);
+      const div = toNum(i['QTD DIVERGENTE']);
+      const diag = diagFromItem(exp, scan, div);
+      const accItem = (Math.max(exp, scan) > 0) ? (Math.min(exp, scan) / Math.max(exp, scan) * 100) : null;
+      return isCritico(div, diag.key, accItem);
+    });
+  }
+
   f.sort((a,b)=>{
     const da = Math.abs(toNum(a['QTD DIVERGENTE']));
     const db = Math.abs(toNum(b['QTD DIVERGENTE']));
@@ -917,6 +1192,8 @@ function renderCards(arr, imgMode){
   produtos.innerHTML = '';
   ensureObserver();
 
+  const totalFalta = arr.reduce((s,i)=>s+Math.abs(toNum(i['QTD DIVERGENTE'])),0);
+
   arr.forEach(i=>{
     const skuFull = String(i['SKU'] || '');
     const sku8 = skuPrimeiros8(skuFull);
@@ -930,6 +1207,11 @@ function renderCards(arr, imgMode){
     const esperada = toNum(i['QTD ESPERADA']);
     const badge = classificar(div);
 
+    const exp = toNum(i['QTD ESPERADA']);
+    const scan = toNum(i['QUANTIDADE ESCANEADA']);
+    const accItem = (Math.max(exp, scan) > 0) ? (Math.min(exp, scan) / Math.max(exp, scan) * 100) : null;
+    const diag = diagFromItem(exp, scan, div);
+
     const known = sku8 ? imgStatus.get(sku8) : undefined;
     const qualifiesWith = !!sku8 && known !== false;
     const qualifiesWithout = !sku8 || known === false;
@@ -937,12 +1219,15 @@ function renderCards(arr, imgMode){
     if(imgMode === 'with' && !qualifiesWith) return;
     if(imgMode === 'without' && !qualifiesWithout) return;
 
+    const impacto = totalFalta > 0 ? (Math.abs(div)/totalFalta)*100 : 0;
+    const stripe = stripeColor(div, diag.key, accItem);
+
     const card = document.createElement('div');
     card.className = 'card';
 
     let thumbHTML = '';
     if(imgMode === 'without'){
-      thumbHTML = `<div class="noimgBox">Sem imagem<br><span style="font-weight:500">(${sku8 ? 'imagem indisponível' : 'SKU sem 8 dígitos'})</span></div>`;
+      thumbHTML = `<div class="noimgBox">Sem imagem<br><span style="font-weight:600">(${sku8 ? 'imagem indisponível' : 'SKU sem 8 dígitos'})</span></div>`;
     }else{
       if(!sku8){
         const fb = categoriaFallback(categoriaLower);
@@ -956,7 +1241,30 @@ function renderCards(arr, imgMode){
     const tagColor = colorFromText(categoria);
     const loja = lojaExata(i);
 
+    let rfidHTML = '';
+    if(accItem !== null){
+      const cls = rfidBadgeClass(accItem);
+      rfidHTML = `
+        <div class="rfidLine">
+          <span class="rfidBadge ${cls}">RFID ${accItem.toFixed(1)}%</span>
+          <span class="diagBadge ${diag.cls}">${escapeHtml(diag.txt)}</span>
+          <span>Esc: <b>${Math.round(scan)}</b> • Esp: <b>${Math.round(exp)}</b></span>
+        </div>
+      `;
+    }else{
+      rfidHTML = `
+        <div class="rfidLine">
+          <span class="diagBadge ${diag.cls}">${escapeHtml(diag.txt)}</span>
+          <span>Esc: <b>${Math.round(scan)}</b> • Esp: <b>${Math.round(exp)}</b></span>
+        </div>
+      `;
+    }
+
+    const fillColor = div <= -10 ? 'var(--bad)' : (div < 0 ? 'var(--warn)' : 'var(--ok)');
+
     card.innerHTML = `
+      <div class="priorityStripe" style="background:${stripe}"></div>
+
       <div class="thumb">${thumbHTML}</div>
 
       <b>${escapeHtml(i['NOME DO PRODUTO'] || '')}</b>
@@ -976,6 +1284,18 @@ function renderCards(arr, imgMode){
         <span>GTIN: ${escapeHtml(i['GTIN'] || '')}</span><br>
         <span>QTD Esperada: <b>${Math.round(esperada)}</b></span><br>
         <span class="${badge}">Divergência: ${escapeHtml(i['QTD DIVERGENTE'] || '')}</span>
+
+        <div class="impactWrap">
+          <div class="impactTop">
+            <span>Impacto no total</span>
+            <b>${impacto.toFixed(1)}%</b>
+          </div>
+          <div class="impactBar">
+            <div class="impactFill" style="width:${clamp(impacto,0,100).toFixed(1)}%;background:${fillColor}"></div>
+          </div>
+        </div>
+
+        ${rfidHTML}
       </div>
     `;
 
@@ -1013,7 +1333,6 @@ function setNamesOnly(elId, names){
     el.appendChild(chip);
   });
 }
-
 function buildPerdaRanking(rows, keyName){
   const agg = {};
   rows.forEach(i=>{
@@ -1023,17 +1342,10 @@ function buildPerdaRanking(rows, keyName){
       agg[k] = (agg[k] || 0) + Math.abs(d);
     }
   });
-
   const entries = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
   const total = entries.reduce((sum, [,v])=>sum+v, 0);
-
-  return entries.map(([name, value])=>({
-    name,
-    value,
-    pct: total ? ((value/total)*100) : 0
-  }));
+  return entries.map(([name, value])=>({ name, value, pct: total ? ((value/total)*100) : 0 }));
 }
-
 function wrapLabelSmart(text, maxChars = 18){
   const t = String(text || '').trim();
   if(!t) return t;
@@ -1042,24 +1354,12 @@ function wrapLabelSmart(text, maxChars = 18){
   const words = t.split(/\s+/);
   const lines = [];
   let line = '';
-
   for(const w of words){
-    if(w.length > maxChars){
-      if(line) lines.push(line);
-      lines.push(w.slice(0, maxChars-3) + '...');
-      line = '';
-      continue;
-    }
     const test = line ? (line + ' ' + w) : w;
-    if(test.length <= maxChars){
-      line = test;
-    }else{
-      if(line) lines.push(line);
-      line = w;
-    }
+    if(test.length <= maxChars) line = test;
+    else { if(line) lines.push(line); line = w; }
   }
   if(line) lines.push(line);
-
   if(lines.length > 2){
     const first = lines[0];
     const rest = lines.slice(1).join(' ');
@@ -1068,15 +1368,13 @@ function wrapLabelSmart(text, maxChars = 18){
   }
   return lines;
 }
-
 function montarRankingsCompactos(){
   fullRankMarca = buildPerdaRanking(dadosAtual, 'MARCA');
   fullRankCategoria = buildPerdaRanking(dadosAtual, 'NÍVEL 1');
 
-  criarRankHorizontal('rankMarca', fullRankMarca, 'namesMarca', true);
-  criarRankHorizontal('rankCategoria', fullRankCategoria, 'namesCategoria', false);
+  criarRankHorizontal('rankMarca', fullRankMarca, 'namesMarca');
+  criarRankHorizontal('rankCategoria', fullRankCategoria, 'namesCategoria');
 }
-
 function criarRankHorizontal(canvasId, fullList, namesElId){
   const top = fullList.slice(0,5);
 
@@ -1088,7 +1386,6 @@ function criarRankHorizontal(canvasId, fullList, namesElId){
   setNamesOnly(namesElId, names);
 
   const ctx = document.getElementById(canvasId);
-
   if(canvasId === 'rankMarca' && chartMarca) chartMarca.destroy();
   if(canvasId === 'rankCategoria' && chartCategoria) chartCategoria.destroy();
 
@@ -1102,15 +1399,13 @@ function criarRankHorizontal(canvasId, fullList, namesElId){
       layout:{ padding:{ left:10, right:70 } },
       plugins:{
         legend:{display:false},
-        tooltip:{
-          callbacks:{
-            label:function(context){
-              const val = context.raw;
-              const pct = percentuais[context.dataIndex];
-              return `Perda: ${Math.round(val)} | ${pct}% do total`;
-            }
+        tooltip:{callbacks:{
+          label:function(context){
+            const val = context.raw;
+            const pct = percentuais[context.dataIndex];
+            return `Falta: ${Math.round(val)} | ${pct}% do total`;
           }
-        }
+        }}
       },
       scales:{
         x:{ beginAtZero:true, grace:'20%', grid:{display:false}, ticks:{display:false} },
@@ -1122,19 +1417,17 @@ function criarRankHorizontal(canvasId, fullList, namesElId){
       afterDatasetsDraw(chart){
         const {ctx, chartArea} = chart;
         ctx.save();
-
         chart.getDatasetMeta(0).data.forEach((bar,index)=>{
           const val = Math.round(values[index]);
           const pct = percentuais[index];
-
           ctx.fillStyle = '#111827';
           ctx.font = 'bold 11px Segoe UI';
           ctx.textBaseline = 'middle';
 
           const safeLeft = chartArea.left + 60;
           const isSmall = bar.x < safeLeft;
-
           const txt = `${val} (${pct}%)`;
+
           if(isSmall){
             ctx.textAlign = 'left';
             ctx.fillText(txt, bar.x + 8, bar.y);
@@ -1143,7 +1436,6 @@ function criarRankHorizontal(canvasId, fullList, namesElId){
             ctx.fillText(txt, bar.x - 6, bar.y);
           }
         });
-
         ctx.restore();
       }
     }]
@@ -1157,13 +1449,9 @@ function criarRankHorizontal(canvasId, fullList, namesElId){
 function renderFullList(mode, query){
   const list = (mode === 'MARCA') ? fullRankMarca : fullRankCategoria;
   const q = String(query || '').toLowerCase().trim();
-
-  const filtered = q
-    ? list.filter(it => String(it.name).toLowerCase().includes(q))
-    : list;
+  const filtered = q ? list.filter(it => String(it.name).toLowerCase().includes(q)) : list;
 
   listBody.innerHTML = '';
-
   if(!filtered.length){
     listBody.innerHTML = `<tr><td colspan="4" style="padding:14px;color:#64748b">Nenhum item encontrado.</td></tr>`;
     return;
@@ -1182,70 +1470,190 @@ function renderFullList(mode, query){
 }
 
 /* ==========================
-   EXPORT CSV (com data/hora)
+   PARETO (SKU)
+========================== */
+function montarPareto(){
+  const faltas = dadosAtual
+    .filter(i=>toNum(i['QTD DIVERGENTE']) < 0)
+    .map(i=>({ sku:String(i['SKU']||''), v:Math.abs(toNum(i['QTD DIVERGENTE'])) }))
+    .sort((a,b)=>b.v-a.v);
+
+  const total = faltas.reduce((s,x)=>s+x.v,0);
+  if(!total || !faltas.length){
+    document.getElementById('paretoHint').textContent = 'Sem dados';
+    document.getElementById('paretoSub').textContent = '';
+    if(chartPareto){ chartPareto.destroy(); chartPareto=null; }
+    return;
+  }
+
+  let cum=0, idx80=0;
+  for(let i=0;i<faltas.length;i++){
+    cum += faltas[i].v;
+    if((cum/total)*100 >= 80){ idx80=i+1; break; }
+  }
+  const percSku = (idx80 / faltas.length) * 100;
+  document.getElementById('paretoHint').textContent = `${idx80} SKUs = 80%`;
+  document.getElementById('paretoSub').innerHTML =
+    `Aproximadamente <b>${percSku.toFixed(1)}%</b> dos SKUs concentram <b>80%</b> da falta total.`;
+
+  const topN = faltas.slice(0, Math.min(20, faltas.length));
+  let cum2=0;
+  const labels = topN.map((x,i)=>`#${i+1}`);
+  const bars = topN.map(x=>x.v);
+  const cumPct = topN.map(x=>{ cum2 += x.v; return (cum2/total)*100; });
+
+  const ctx = document.getElementById('paretoChart');
+  if(chartPareto) chartPareto.destroy();
+  chartPareto = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        { type:'bar', data:bars, borderRadius:8, barThickness:14 },
+        { type:'line', data:cumPct, tension:.25, yAxisID:'y1', pointRadius:2 }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+  legend:{ display:false },
+  tooltip:{
+    callbacks:{
+      label:(c)=>{
+        if(c.dataset.type==='line') return `Cumulativo: ${c.raw.toFixed(1)}%`;
+        return `Falta: ${Math.round(c.raw)}`;
+      }
+    }
+  }
+},
+      scales:{
+        y:{ beginAtZero:true, grid:{display:false}, ticks:{display:false} },
+        y1:{ beginAtZero:true, max:100, position:'right', grid:{display:false}, ticks:{ callback:(v)=>v+'%' } },
+        x:{ grid:{display:false} }
+      }
+    }
+  });
+}
+
+/* ==========================
+   SIMULADOR (agora inclui Coleta RFID/Acuracidade + OK)
+========================== */
+document.getElementById('btnSim').addEventListener('click', runSim);
+document.getElementById('btnCopySim').addEventListener('click', ()=>{
+  const txt = document.getElementById('simOut').innerText.trim();
+  if(!txt) return;
+  navigator.clipboard?.writeText(txt);
+  showToast('Simulador copiado ✅');
+});
+
+function cloneRow(i){
+  const o = {};
+  for(const k in i) o[k] = i[k];
+  return o;
+}
+function runSim(){
+  if(!dadosAtual.length) return showToast('Importe o Atual primeiro');
+
+  const n = Number(document.getElementById('simN').value || 10);
+
+  // ordena por maior falta
+  const faltas = dadosAtual
+    .map((i, idx)=>({ idx, v: Math.abs(toNum(i['QTD DIVERGENTE'])) , div: toNum(i['QTD DIVERGENTE']) }))
+    .filter(x=>x.div < 0)
+    .sort((a,b)=>b.v-a.v);
+
+  const total = faltas.reduce((s,x)=>s+x.v,0);
+  if(!total) return;
+
+  const top = faltas.slice(0, Math.min(n, faltas.length));
+  const somaTop = top.reduce((s,x)=>s+x.v,0);
+  const pct = (somaTop/total)*100;
+
+  // Simulação: "resolver" Top N = zerar falta e ajustar RFID para bater com esperado
+  const simRows = dadosAtual.map(cloneRow);
+  top.forEach(t=>{
+    const r = simRows[t.idx];
+    const exp = toNum(r['QTD ESPERADA']);
+
+    // falta resolvida
+    r['QTD DIVERGENTE'] = '0';
+    r['QTD CONTADA'] = String(exp);
+
+    // RFID resolvido
+    r['QUANTIDADE ESCANEADA'] = String(exp);
+  });
+
+  const base = calcKPIs(dadosAtual);
+  const sim  = calcKPIs(simRows);
+
+  const semCap = semaforoPct(sim.coletaRFID, 98, 95);
+  const semAcc = rfidSemaforoClass(sim.accRF);
+
+  const top1idx = top[0]?.idx ?? null;
+  const top1 = top1idx !== null ? `${String(dadosAtual[top1idx]['SKU']||'-')} (${Math.abs(toNum(dadosAtual[top1idx]['QTD DIVERGENTE']))})` : '-';
+
+  document.getElementById('simOut').innerHTML = `
+    ✅ Se resolver <b>Top ${top.length}</b> SKUs, a Falta Total cai em <b>${Math.round(somaTop)}</b> itens
+    (<b>${pct.toFixed(1)}%</b> do total).<br><br>
+
+    📉 Falta Total: <b>${Math.round(base.faltaTotal)}</b> → <b>${Math.round(sim.faltaTotal)}</b><br>
+    📡 Coleta RFID: <b>${base.coletaRFID.toFixed(1)}%</b> → <b>${sim.coletaRFID.toFixed(1)}%</b>
+    <span class="kpiPill ${semCap.cls}" style="margin-left:8px">${semCap.txt}</span><br>
+    🎯 Acuracidade RFID: <b>${base.accRF.toFixed(1)}%</b> → <b>${sim.accRF.toFixed(1)}%</b>
+    <span class="kpiPill ${semAcc.cls}" style="margin-left:8px">${semAcc.txt}</span><br>
+    🚨 Críticos (SKUs): <b>${base.crit}</b> → <b>${sim.crit}</b><br><br>
+
+    Top #1: <b>${escapeHtml(top1)}</b><br>
+    Falta total atual: <b>${Math.round(total)}</b>
+  `;
+}
+
+/* ==========================
+   EXPORT CSV
 ========================== */
 document.getElementById('btnExportCSV').addEventListener('click', ()=>{
-  if(!dadosAtual.length) return showToast('Importe o CSV Atual primeiro');
+  if(!dadosAtual.length) return showToast('Importe o Atual primeiro');
 
   const now = new Date();
-  const stamp = formatStamp(now); // YYYY-MM-DD_HH-mm
-  const readable = formatReadable(now); // dd/mm/yyyy hh:mm
+  const stamp = formatStamp(now);
+  const readable = formatReadable(now);
 
-  // exporta só divergentes (como antes)
-  const rows = dadosAtual.filter(i=>toNum(i['QTD DIVERGENTE']) < 0);
+  const rows = dadosAtual.filter(i=>toNum(i['QTD DIVERGENTE'])<0);
 
   let csv = '';
-  // linha de metadata (fica bem prático pra rastrear)
   csv += `GERADO_EM;${readable}\n`;
-  csv += `TIPO;Perdas (Somente divergência)\n`;
-  csv += `\n`;
-
-  csv += 'LOCAL;SKU;PRODUTO;MARCA;MODELO;TAMANHO;CATEGORIA;QTD_ESPERADA;QTD_CONTADA;QTD_DIVERGENTE;QTD_SOBRA\n';
+  csv += `TIPO;Faltas (Somente divergência negativa)\n\n`;
+  csv += 'LOCAL;SKU;PRODUTO;MARCA;MODELO;TAMANHO;CATEGORIA;QTD_ESPERADA;QTD_CONTADA;QTD_DIVERGENTE;QTD_SOBRA;QUANTIDADE_ESCANEADA\n';
 
   rows.forEach(i=>{
-    csv += `${safeCSV(i['LOCAL'])};${safeCSV(i['SKU'])};${safeCSV(i['NOME DO PRODUTO'])};${safeCSV(i['MARCA'])};${safeCSV(i['MODELO'])};${safeCSV(i['TAMANHO'])};${safeCSV(i['NÍVEL 1'])};${safeCSV(i['QTD ESPERADA'])};${safeCSV(i['QTD CONTADA'])};${safeCSV(i['QTD DIVERGENTE'])};${safeCSV(i['QTD SOBRA'])}\n`;
+    csv += `${safeCSV(i['LOCAL'])};${safeCSV(i['SKU'])};${safeCSV(i['NOME DO PRODUTO'])};${safeCSV(i['MARCA'])};${safeCSV(i['MODELO'])};${safeCSV(i['TAMANHO'])};${safeCSV(i['NÍVEL 1'])};${safeCSV(i['QTD ESPERADA'])};${safeCSV(i['QTD CONTADA'])};${safeCSV(i['QTD DIVERGENTE'])};${safeCSV(i['QTD SOBRA'])};${safeCSV(i['QUANTIDADE ESCANEADA'])}\n`;
   });
 
   const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `perdas_${stamp}.csv`;
+  a.download = `faltas_${stamp}.csv`;
   a.click();
   showToast('CSV exportado ✅');
 });
-
-function safeCSV(v){
-  // como estamos usando ';', basta trocar quebras de linha
-  return String(v ?? '').replace(/\r?\n/g,' ').trim();
-}
+function safeCSV(v){ return String(v ?? '').replace(/\r?\n/g,' ').trim(); }
 function pad2(n){ return String(n).padStart(2,'0'); }
-function formatStamp(d){
-  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
-}
-function formatReadable(d){
-  return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-}
+function formatStamp(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}`; }
+function formatReadable(d){ return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
 
 /* ==========================
-   BOOT: CARREGA DO LOCALSTORAGE
+   BOOT
 ========================== */
 (function boot(){
   loadFromLocal();
   if(dadosAtual.length){
     init();
-    // aviso curto
-    const meta = localStorage.getItem(LS_KEY_META);
-    if(meta){
-      try{
-        const m = JSON.parse(meta);
-        if(m?.savedAt) showToast('Dados restaurados do local ✅');
-      }catch(e){}
-    }
+    showToast('Dados restaurados do local ✅');
   }else{
     resetTela();
   }
 })();
 </script>
-
 </body>
 </html>
